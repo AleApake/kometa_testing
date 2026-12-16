@@ -138,7 +138,7 @@ def build_letter_pdf_bytes(letter) -> bytes:
 
     if hasattr(letter, "final_verification") and letter.status == "SELESAI" and letter.final_verification.is_valid:
         fv = letter.final_verification
-        fv_url = f"{settings.FRONTEND_URL}/#/verifikasi/{fv.token}"
+        fv_url = f"{settings.FRONTEND_URL}/verifikasi/{fv.token}"
         fv_png = generate_qr_png_bytes(fv_url)
         fv_img = RLImage(io.BytesIO(fv_png), width=22 * mm, height=22 * mm)
         fv_tbl = Table(
@@ -185,7 +185,7 @@ def build_letter_pdf_bytes(letter) -> bytes:
         role_lbl = dec.official.title if dec.official else (f"{dec.kbom_role.title()} {letter.org.short}")
         name_lbl = dec.official.name if dec.official else (dec.kbom_user.full_name if dec.kbom_user else "-")
         if dec.decision == ApprovalDecision.DECISION_SETUJU and hasattr(dec, "qr_code"):
-            qr_url = f"{settings.FRONTEND_URL}/#/verifikasi/{dec.qr_code.sig_code}"
+            qr_url = f"{settings.FRONTEND_URL}/verifikasi/{dec.qr_code.sig_code}"
             qr_img = RLImage(io.BytesIO(generate_qr_png_bytes(qr_url)), width=20 * mm, height=20 * mm)
             cell = [
                 Paragraph(f"<b>{role_lbl}</b>", small_style),

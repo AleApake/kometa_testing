@@ -30,7 +30,7 @@ if (Test-Path $EnvFile) {
     }
 }
 
-$DbName = if ($cfg["DB_NAME"]) { $cfg["DB_NAME"] } else { "kometa" }
+$DbName = if ($cfg["DB_NAME"]) { $cfg["DB_NAME"] } else { "kometa_db" }
 $DbUser = if ($cfg["DB_USER"]) { $cfg["DB_USER"] } else { "kometa_django" }
 $DbHost = if ($cfg["DB_HOST"]) { $cfg["DB_HOST"] } else { "127.0.0.1" }
 $DbPort = if ($cfg["DB_PORT"]) { $cfg["DB_PORT"] } else { "3306" }

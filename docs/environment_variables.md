@@ -14,8 +14,8 @@ Dokumen ini merangkum seluruh environment variables yang harus dikonfigurasi di 
 | `DJANGO_SECRET_KEY` | **Rahasia** | *(min. 50 karakter acak)* | Kunci kriptografi inti Django |
 | `JWT_SECRET` | **Rahasia** | *(min. 64 karakter acak)* | Signing key terpisah untuk SimpleJWT (`HS256` + `HttpOnly` Cookies) |
 | `QR_HMAC_SECRET` | **Rahasia** | *(min. 32 karakter acak)* | Kunci HMAC verifikasi keaslian QR surat |
-| `DB_NAME` | Wajib | `kometa` | Nama database XAMPP MariaDB lokal |
-| `DB_USER` | Wajib | `kometa_django` | User MariaDB khusus dengan akses hanya ke `kometa.*` |
+| `DB_NAME` | Wajib | `kometa_db` | Nama database XAMPP MariaDB lokal |
+| `DB_USER` | Wajib | `kometa_django` | User MariaDB khusus dengan akses hanya ke `kometa_db.*` |
 | `DB_PASSWORD` | **Rahasia** | *(password user MariaDB)* | Password lokal untuk `kometa_django` |
 | `DB_HOST` | Wajib | `127.0.0.1` | Host MariaDB lokal di laptop |
 | `DB_PORT` | Wajib | `3306` | Port MariaDB lokal (sesuaikan jika memakai port lain di XAMPP) |

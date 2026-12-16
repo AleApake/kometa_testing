@@ -48,7 +48,12 @@ Browser Pengguna
 
 ## 3. Menjalankan Tunnel & Memasang Sebagai Windows Service
 
-- **Uji Manual / Foreground atau Background:**
+- **Startup Terurut 7 Langkah (Direkomendasikan di Windows):**
+  ```powershell
+  .\deployment\windows\start-all.ps1
+  ```
+  Menjalankan berurutan dengan mekanisme retry: cek port MariaDB (`127.0.0.1:3306`) -> validasi MariaDB 10.11 & `kometa_db` (`backend/scripts/check_mariadb.py`) -> `manage.py check --database default` -> Waitress `127.0.0.1:8000` -> health check lokal -> Cloudflare Named Tunnel -> health check HTTPS publik.
+- **Uji Manual Tunnel Saja (Foreground / Background):**
   ```powershell
   .\deployment\windows\start-cloudflare.ps1
   # atau latar belakang:
@@ -62,7 +67,7 @@ Browser Pengguna
   ```powershell
   .\deployment\windows\install-cloudflare-service.ps1
   ```
-  Skrip ini menyalin konfigurasi ke `C:\ProgramData\cloudflared\config.yml` agar service tetap berjalan otomatis setiap Windows menyala ulang.
+  Skrip ini memvalidasi UUID/credentials JSON nyata, menyalin konfigurasi ke `C:\ProgramData\cloudflared\config.yml`, membatasi izin ACL (`icacls`), mengatur `StartType = Automatic` dan `sc.exe failure` recovery restart otomatis, lalu memverifikasi status `Running`.
 
 ---
 
@@ -72,6 +77,10 @@ Browser Pengguna
    ```env
    DJANGO_SETTINGS_MODULE=config.settings.production
    DEBUG=False
+   DB_NAME=kometa_db
+   DB_USER=kometa_django
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
    FRONTEND_URL=https://kometa.DOMAIN-UTAMA
    BACKEND_URL=https://api.kometa.DOMAIN-UTAMA
    ALLOWED_HOSTS=localhost,127.0.0.1,api.kometa.DOMAIN-UTAMA
@@ -86,7 +95,7 @@ Browser Pengguna
 
 3. **Verifikasi Kesehatan Menyeluruh:**
    ```powershell
-   .\deployment\windows\health-check.ps1
+   .\deployment\windows\health-check.ps1 -CheckMariaDbVersion -CheckCloudflareService
    ```
 
 ---

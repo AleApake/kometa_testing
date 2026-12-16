@@ -11,11 +11,10 @@ if not os.environ.get("JWT_SECRET"):
 if not os.environ.get("QR_HMAC_SECRET"):
     raise ImproperlyConfigured("QR_HMAC_SECRET must be set in production.")
 
-if os.environ.get("DJANGO_TEST_SQLITE") != "1":
-    if "sqlite" in DATABASES["default"]["ENGINE"]:
-        raise ImproperlyConfigured("SQLite cannot be used in production. Configure local MariaDB.")
-    if not os.environ.get("DB_PASSWORD"):
-        raise ImproperlyConfigured("DB_PASSWORD for local MariaDB must be set in production.")
+if os.environ.get("DJANGO_TEST_SQLITE") == "1" or "sqlite" in DATABASES["default"]["ENGINE"]:
+    raise ImproperlyConfigured("SQLite cannot be used with config.settings.production. Configure local MariaDB.")
+if not os.environ.get("DB_PASSWORD"):
+    raise ImproperlyConfigured("DB_PASSWORD for local MariaDB must be set in production.")
 
 if not BACKEND_URL:
     raise ImproperlyConfigured("BACKEND_URL (Cloudflare Tunnel HTTPS URL) must be set in production.")

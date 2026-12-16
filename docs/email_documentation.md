@@ -37,7 +37,7 @@ Setiap email persetujuan berisi:
 - Jenis surat & perihal
 - Nama pengaju & tanggal pengajuan
 - Status menunggu persetujuan
-- Tautan langsung ke halaman detail/review pada domain frontend (`{FRONTEND_URL}/#/surat/{letter_id}`)
+- Tautan langsung ke halaman detail/review pada domain frontend (`{FRONTEND_URL}/surat/detail.html?id={letter_slug}`)
 
 **Keamanan tautan**: Membuka tautan email tetap mewajibkan login JWT dan pemeriksaan RBAC backend. Apabila pengguna belum login, frontend menyimpan target rute (`next`) dan mengarahkan kembali ke halaman review surat setelah autentikasi sukses.
 

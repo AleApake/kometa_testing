@@ -19,7 +19,7 @@ Setiap kali seorang pejabat yang berwenang memberikan keputusan **`SETUJU`**:
    - **Disetujui setelah siapa (`approved_after_text`)**: dihitung berdasarkan **urutan workflow aktual** pada `ApprovalStep`, BUKAN alfabetis. Untuk tahap pertama: `"Tahap pertama (tidak ada pejabat pendahulu)"`.
    - Status persetujuan (`APPROVED`) dan `signature_hmac`.
 
-Payload QR mengarah langsung ke URL verifikasi publik `{FRONTEND_URL}/#/verifikasi/{sig_code}`.
+Payload QR mengarah langsung ke URL verifikasi publik `{FRONTEND_URL}/verifikasi/{sig_code}`.
 
 ---
 
@@ -32,7 +32,7 @@ Payload QR mengarah langsung ke URL verifikasi publik `{FRONTEND_URL}/#/verifika
 
 ---
 
-## 3. Halaman Verifikasi Publik (`#/verifikasi` & `#/verifikasi/:token`)
+## 3. Halaman Verifikasi Publik (`/verifikasi/index.html` & `/verifikasi/:token`)
 
 Dapat diakses tanpa login melalui:
 1. Memindai QR dengan kamera perangkat (`getUserMedia` + decoder `jsqr`)

@@ -38,7 +38,7 @@ Root `/package.json` kini tidak memiliki dependensi React/TypeScript/Vite/Expres
 | `SettingsPage.tsx` | `pengaturan.html` | `pages/settings.js` (Profil, tema terang/gelap, bahasa ID/EN, preferensi notifikasi, ganti sandi, kop & logo organisasi) |
 | `AuditLogPage.tsx` | `audit-log.html` | `pages/audit-log.js` (Log audit immutable dengan filter aktor, tindakan, entitas, IP address) |
 | `VerifyPage.tsx` | `verifikasi/index.html` | `pages/verify.js` (Verifikasi QR publik: kamera smartphone, upload gambar QR via `jsQR`, input manual, detail HMAC-SHA256) |
-| Komponen & Utilitas Shared | `assets/css/kometa.css` | `services/api.js`, `core/{config,i18n,icons,workflow,qr,paper-sheet,shell}.js`, `vendor/{qrcode.browser,jsqr}.js` |
+| Komponen & Utilitas Shared | `frontend/assets/css/kometa.css` | `frontend/services/api.js`, `frontend/assets/js/core/{config,i18n,icons,kometa-config,paper-sheet,qr,shell,workflow}.js`, `frontend/assets/js/vendor/{qrcode.browser,jsqr}.js` |
 
 ---
 

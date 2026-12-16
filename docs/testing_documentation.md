@@ -45,23 +45,33 @@ Dijalankan langsung dengan Python 3 stdlib & Node syntax check (tanpa React/TS/V
   ```bash
   node --test tests/frontend_api_config.test.mjs
   ```
-- Unit & HTTP integration test pure-Python preview server (`backend/tests/test_preview_server.py`, mencakup bootstrap admin, HttpOnly cookie login/refresh/logout revocation, RBAC, full letter lifecycle, sequential/parallel workflow, facility conflict, audit log, analytics export PDF/XLSX, dan public QR verification):
+- Unit & HTTP integration test pure-Python preview server (`backend/tests/test_preview_server.py`) dan validator versi MariaDB (`backend/tests/test_check_mariadb.py`):
   ```bash
   KOMETA_QUIET_LOG=1 python3 -m unittest discover -s backend/tests -p "test_preview*.py" -v
+  python3 -m unittest backend/tests/test_check_mariadb.py -v
   ```
 
 ---
 
 ## 3. Browser End-to-End Verification (Playwright)
 
-Pengujian tampilan dan alur multi-role interaktif dijalankan menggunakan `playwright-cli` pada `http://localhost:3000` (desktop `1440x900` dan mobile `390x844`), mencakup perbandingan visual terhadap `Prototype14`, bootstrap admin pada database kosong, verifikasi nol token di `localStorage`/`sessionStorage`, master data, pengajuan surat + cek konflik fasilitas, persetujuan pejabat, kalender, notifikasi, pengaturan, audit log, analitik, serta verifikasi QR publik.
+Pengujian tampilan dan alur multi-role interaktif dijalankan menggunakan `playwright-cli` pada `http://localhost:3000` (desktop `1440x900` dan mobile `390x844`), mencakup perbandingan visual terhadap `Prototype14`, bootstrap admin pada database kosong, verifikasi sesi multi-tab, refresh browser, tutup & buka ulang browser, verifikasi nol token di `localStorage`/`sessionStorage`, seluruh 4 kategori KBOM (HIMA, BEM, UKM, Komunitas), persetujuan sequential & parallel, revisi, penolakan, surat pengganti (`supersedes`), QR persetujuan & final, PDF, kalender/bentrok fasilitas, notifikasi, pengaturan, audit log, dan analitik.
 
 ---
 
-## 4. Pemisahan Tes yang Membutuhkan Kredensial Eksternal
+## 4. Pipeline Otomatis GitHub Actions (`.github/workflows/ci.yml`)
+
+Pipeline CI memisahkan pengujian menjadi tiga job independen:
+1. `syntax-lint-frontend-and-preview`: Python compile & AST lint, `node --check` pada seluruh file JS/MJS, `node --test tests/frontend_api_config.test.mjs`, serta unit test preview & MariaDB version parser.
+2. `django-isolated-sqlite-tests`: Menjalankan `manage.py check`, `makemigrations --check --dry-run`, `migrate --check`, dan `test_kometa_e2e` memakai SQLite in-memory terisolasi (bukan bukti kesiapan MariaDB produksi).
+3. `django-mariadb-1011-tests`: Menjalankan `mariadb:10.11` service container (`kometa_db`), `scripts/check_mariadb.py`, `manage.py check --database default`, `migrate`, `init_reference_data`, `migrate --check`, serta seluruh test Django langsung pada engine **MariaDB 10.11**.
+
+---
+
+## 5. Pemisahan Tes yang Membutuhkan Kredensial Eksternal
 
 | Komponen | Pengujian Otomatis Kontainer / Lokal | Pengujian Membutuhkan Lingkungan Windows / Jaringan Pemilik |
 |---|---|---|
-| ORM, Migrations, RBAC, Workflow, QR, PDF, Excel | Teruji via pure-Python preview runtime (`test_preview_server.py`) & skrip Django (`test_kometa_e2e.py` — butuh Django terpasang) | `migrate --check`, `check --database default`, & CRUD langsung terhadap **XAMPP MariaDB 10.11** (`127.0.0.1:3306`) di Windows |
+| ORM, Migrations, RBAC, Workflow, QR, PDF, Excel | Teruji via pure-Python preview runtime (`test_preview_server.py`); pipeline Django + MariaDB 10.11 tersedia di `.github/workflows/ci.yml` | `check_mariadb.py`, `migrate --check`, `check --database default`, & CRUD langsung terhadap **XAMPP MariaDB 10.11** (`127.0.0.1:3306` / `kometa_db`) di Windows |
 | Email Outbox & Celery/Redis | Teruji via `test_preview_server.py` & mock SMTP/broker di `test_kometa_e2e.py` | Pengiriman inbox nyata via **Gmail SMTP** + App Password (dan Redis bila `CELERY_TASK_ALWAYS_EAGER=False`) |
 | Koneksi Publik & Multi-Perangkat | Teruji via `tests/frontend_api_config.test.mjs` & `playwright-cli` di `http://localhost:3000` | Pengujian nyata **Cloudflare Named Tunnel** (`https://api.kometa.DOMAIN-UTAMA`) + **Vercel** (`https://kometa.DOMAIN-UTAMA`) |

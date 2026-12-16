@@ -1,21 +1,21 @@
 -- KOMETA Local MariaDB 10.11 Initialization Script (XAMPP / phpMyAdmin / MariaDB CLI)
 -- Jalankan sebagai user root MariaDB sebelum menjalankan `python manage.py migrate`.
 
-CREATE DATABASE IF NOT EXISTS `kometa`
+CREATE DATABASE IF NOT EXISTS `kometa_db`
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
--- User khusus Django yang hanya memiliki hak akses ke database `kometa`
+-- User khusus Django yang hanya memiliki hak akses ke database `kometa_db`
 -- Ganti 'CHANGE_ME_STRONG_LOCAL_PASSWORD' dengan password pilihan Anda (samakan dengan backend/.env -> DB_PASSWORD)
 CREATE USER IF NOT EXISTS 'kometa_django'@'127.0.0.1' IDENTIFIED BY 'CHANGE_ME_STRONG_LOCAL_PASSWORD';
 CREATE USER IF NOT EXISTS 'kometa_django'@'localhost' IDENTIFIED BY 'CHANGE_ME_STRONG_LOCAL_PASSWORD';
 
-GRANT ALL PRIVILEGES ON `kometa`.* TO 'kometa_django'@'127.0.0.1';
-GRANT ALL PRIVILEGES ON `kometa`.* TO 'kometa_django'@'localhost';
+GRANT ALL PRIVILEGES ON `kometa_db`.* TO 'kometa_django'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON `kometa_db`.* TO 'kometa_django'@'localhost';
 
 FLUSH PRIVILEGES;
 
-USE `kometa`;
+USE `kometa_db`;
 SET SESSION sql_mode = 'STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION';
 
 -- Setelah script ini dijalankan, jalankan dari folder backend/:

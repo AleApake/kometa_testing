@@ -622,6 +622,29 @@ class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
         self.assertEqual(r_me.status_code, 200)
         self.assertEqual(r_me.data["email"], "cookie@budiluhur.ac.id")
 
+        # Legitimate cross-subdomain cookie write from Vercel frontend Origin must succeed (200)
+        r_csrf_ok = c.post(
+            "/api/auth/me/preferences/",
+            {"theme": "dark"},
+            format="json",
+            HTTP_ORIGIN="https://kometa.DOMAIN-UTAMA",
+            HTTP_SEC_FETCH_SITE="same-site",
+        )
+        self.assertEqual(r_csrf_ok.status_code, 200)
+
+        # HTTPS forwarded header issues SameSite=None; Secure cookies for cross-subdomain Vercel <-> Tunnel
+        https_c = APIClient()
+        r_https_login = https_c.post(
+            "/api/auth/login/",
+            {"email": "cookie@budiluhur.ac.id", "password": "CookiePass!2026"},
+            format="json",
+            HTTP_X_FORWARDED_PROTO="https",
+        )
+        self.assertEqual(r_https_login.status_code, 200)
+        self.assertTrue(https_c.cookies["kometa_access"]["httponly"])
+        self.assertTrue(https_c.cookies["kometa_access"]["secure"])
+        self.assertEqual(https_c.cookies["kometa_access"]["samesite"], "None")
+
         # Cross-origin cookie write from untrusted Origin must be blocked (403)
         r_csrf_block = c.post(
             "/api/auth/me/preferences/",

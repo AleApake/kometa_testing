@@ -73,7 +73,7 @@ def enqueue_email_outbox(
 
 
 def letter_review_url(letter_slug: str) -> str:
-    return f"{settings.FRONTEND_URL}/#/surat/{letter_slug}"
+    return f"{settings.FRONTEND_URL}/surat/detail.html?id={letter_slug}"
 
 
 def notify_active_stage_approvers(letter, step, event_tag: str = "TURN_ACTIVE"):
@@ -148,7 +148,7 @@ def notify_secretary_outcome(letter, event_type: str, actor_name: str = "", acto
         sec_q = sec_q | Q(id=letter.org.secretary_user_id, is_active=True)
     secretaries = list(User.objects.filter(sec_q).distinct())
     review_link = letter_review_url(letter.slug)
-    pdf_link = f"{settings.FRONTEND_URL}/#/surat/{letter.slug}?download=pdf"
+    pdf_link = f"{settings.FRONTEND_URL}/surat/detail.html?id={letter.slug}&download=pdf"
 
     if event_type == "FINAL_APPROVED":
         title = "Surat disetujui seluruh pejabat"

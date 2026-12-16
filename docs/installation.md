@@ -13,10 +13,10 @@ Dokumen ini menjelaskan langkah lengkap menjalankan **KOMETA** dengan **XAMPP Ma
 
 ---
 
-## 2. Siapkan Database MariaDB (`kometa`) via phpMyAdmin
+## 2. Siapkan Database MariaDB (`kometa_db`) via phpMyAdmin
 
 1. Jalankan **MariaDB Server (MySQL)** dan **phpMyAdmin** di panel XAMPP.
-2. Ikuti `docs/database_mariadb_local.md` (atau jalankan `database/mariadb/01_init.sql` setelah mengganti password) untuk membuat database **`kometa`** dan user khusus **`kometa_django`** dengan hak akses hanya pada `kometa.*`.
+2. Ikuti `docs/database_mariadb_local.md` (atau jalankan `database/mariadb/01_init.sql` setelah mengganti password) untuk membuat database **`kometa_db`** dan user khusus **`kometa_django`** dengan hak akses hanya pada `kometa_db.*`.
 
 ---
 
@@ -36,26 +36,32 @@ cp .env.example .env
 ```
 
 Edit `backend/.env` dan isi:
-- `DB_NAME=kometa`, `DB_USER=kometa_django`, `DB_PASSWORD=<password_lokal_anda>`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`
+- `DB_NAME=kometa_db`, `DB_USER=kometa_django`, `DB_PASSWORD=<password_lokal_anda>`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`
 - `DJANGO_SECRET_KEY`, `JWT_SECRET`, `QR_HMAC_SECRET` (string acak kuat)
 - `FRONTEND_URL=https://kometa.DOMAIN-UTAMA`
 - `BACKEND_URL=https://api.kometa.DOMAIN-UTAMA`
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
 
-Jalankan migrasi & inisialisasi referensi dasar (0 akun dummy & 0 data contoh):
+Validasi koneksi MariaDB 10.11, jalankan migrasi, & inisialisasi referensi dasar (0 akun dummy & 0 data contoh):
 
 ```bash
+python scripts/check_mariadb.py
 python manage.py check --database default
 python manage.py migrate
 python manage.py init_reference_data
+python manage.py migrate --check
 ```
 
 ### Menjalankan Server Django di Laptop / Windows
-- **Produksi Windows via skrip PowerShell (Waitress `127.0.0.1:8000`)**:
+- **Startup Terurut Lengkap (MariaDB -> Django -> Waitress -> Health -> Tunnel):**
+  ```powershell
+  .\deployment\windows\start-all.ps1
+  ```
+- **Produksi Windows Backend Saja (Waitress `127.0.0.1:8000`):**
   ```powershell
   .\deployment\windows\start-backend.ps1
   ```
-- **Produksi Windows manual (tanpa skrip)**:
+- **Produksi Windows manual (tanpa skrip):**
   ```powershell
   python -m waitress --host=127.0.0.1 --port=8000 --threads=8 config.wsgi:application
   ```
