@@ -1,8 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "cleanUrls": true,
   "headers": [
     {
       "source": "/(.*)",
@@ -14,6 +15,39 @@
     }
   ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/dashboard", "destination": "/dashboard.html" },
+    { "source": "/antrian", "destination": "/surat/daftar.html" },
+    { "source": "/draft", "destination": "/surat/daftar.html" },
+    { "source": "/riwayat", "destination": "/surat/daftar.html" },
+    { "source": "/arsip", "destination": "/surat/daftar.html" },
+    { "source": "/buat", "destination": "/surat/buat.html" },
+    { "source": "/surat/buat", "destination": "/surat/buat.html" },
+    { "source": "/surat/daftar", "destination": "/surat/daftar.html" },
+    { "source": "/surat/:id", "destination": "/surat/detail.html" },
+    { "source": "/pejabat/persetujuan", "destination": "/pejabat/persetujuan.html" },
+    { "source": "/workflow", "destination": "/admin/workflow.html" },
+    { "source": "/admin/workflow", "destination": "/admin/workflow.html" },
+    { "source": "/pengguna", "destination": "/admin/pengguna.html" },
+    { "source": "/pengguna/:id", "destination": "/admin/pengguna.html" },
+    { "source": "/admin/pengguna", "destination": "/admin/pengguna.html" },
+    { "source": "/admin/pengguna/:path*", "destination": "/admin/pengguna.html" },
+    { "source": "/unit", "destination": "/admin/organisasi.html" },
+    { "source": "/unit/:path*", "destination": "/admin/organisasi.html" },
+    { "source": "/kbom", "destination": "/admin/organisasi.html" },
+    { "source": "/kbom/:path*", "destination": "/admin/organisasi.html" },
+    { "source": "/admin/unit", "destination": "/admin/organisasi.html" },
+    { "source": "/admin/organisasi", "destination": "/admin/organisasi.html" },
+    { "source": "/template", "destination": "/admin/template.html" },
+    { "source": "/template/:path*", "destination": "/admin/template.html" },
+    { "source": "/admin/template", "destination": "/admin/template.html" },
+    { "source": "/admin/template/:path*", "destination": "/admin/template.html" },
+    { "source": "/admin/analytics", "destination": "/admin/analytics.html" },
+    { "source": "/kalender", "destination": "/kalender.html" },
+    { "source": "/notifikasi", "destination": "/notifikasi.html" },
+    { "source": "/pengaturan", "destination": "/pengaturan.html" },
+    { "source": "/audit-log", "destination": "/audit-log.html" },
+    { "source": "/verifikasi", "destination": "/verifikasi/index.html" },
+    { "source": "/verifikasi/:token", "destination": "/verifikasi/index.html" }
   ]
 }

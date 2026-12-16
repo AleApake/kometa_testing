@@ -142,3 +142,35 @@ class UserOrganizationMembership(models.Model):
     def __str__(self):
         return f"{self.user.email} @ {self.org.short} ({self.kbom_role or self.position_title})"
 
+
+class RevokedToken(models.Model):
+    ACCESS = "access"
+    REFRESH = "refresh"
+    TOKEN_TYPES = [
+        (ACCESS, "Access"),
+        (REFRESH, "Refresh"),
+    ]
+
+    jti = models.CharField(max_length=128, unique=True)
+    token_type = models.CharField(max_length=16, choices=TOKEN_TYPES, default=REFRESH)
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="revoked_tokens",
+    )
+    expires_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "kmt_revoked_token"
+        indexes = [
+            models.Index(fields=["jti"], name="kmt_revtok_jti_idx"),
+            models.Index(fields=["expires_at"], name="kmt_revtok_exp_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.token_type}:{self.jti}"
+
+

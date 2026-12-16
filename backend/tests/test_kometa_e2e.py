@@ -592,3 +592,41 @@ class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
         self.assertEqual(r_aud.status_code, 200)
         self.assertGreaterEqual(len(r_aud.data), 1)
 
+    def test_06_cookie_jwt_refresh_and_token_revocation(self):
+        c = APIClient()
+        r_boot = c.post(
+            "/api/auth/bootstrap-admin/",
+            {"full_name": "Admin Cookie", "email": "cookie@budiluhur.ac.id", "password": "CookiePass!2026"},
+            format="json",
+        )
+        self.assertEqual(r_boot.status_code, 201)
+        self.assertIn("kometa_access", c.cookies)
+        self.assertIn("kometa_refresh", c.cookies)
+        old_refresh = c.cookies["kometa_refresh"].value
+
+        # Cookie authentication works without Authorization header
+        r_me = c.get("/api/auth/me/")
+        self.assertEqual(r_me.status_code, 200)
+        self.assertEqual(r_me.data["email"], "cookie@budiluhur.ac.id")
+
+        # Refresh rotates token and revokes old refresh JTI
+        r_ref = c.post("/api/auth/refresh/", {}, format="json")
+        self.assertEqual(r_ref.status_code, 200)
+        self.assertNotEqual(c.cookies["kometa_refresh"].value, old_refresh)
+
+        # Replay of old refresh token MUST fail with 401
+        replay = APIClient()
+        r_replay = replay.post("/api/auth/refresh/", {"refresh": old_refresh}, format="json")
+        self.assertEqual(r_replay.status_code, 401)
+
+        # Logout revokes active access + refresh tokens and clears cookies
+        r_out = c.post("/api/auth/logout/", {}, format="json")
+        self.assertEqual(r_out.status_code, 200)
+        self.assertEqual(c.get("/api/auth/me/").status_code, 401)
+
+        # Replaying captured access token after logout MUST fail
+        bearer_replay = APIClient()
+        bearer_replay.credentials(HTTP_AUTHORIZATION=f"Bearer {r_ref.data['access']}")
+        self.assertEqual(bearer_replay.get("/api/auth/me/").status_code, 401)
+
+

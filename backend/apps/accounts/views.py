@@ -1,3 +1,6 @@
+from datetime import datetime, timezone as dt_timezone
+
+from django.conf import settings
 from django.contrib.auth import authenticate
 from django.db import transaction
 from django.db.models import ProtectedError, Q
@@ -6,14 +9,75 @@ from django_ratelimit.decorators import ratelimit
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.views import TokenRefreshView
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
-from apps.accounts.models import Role, User
+from apps.accounts.authentication import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME
+from apps.accounts.models import RevokedToken, Role, User
 from apps.accounts.permissions import IsAdminRole
 from apps.accounts.serializers import UserSerializer
 from apps.notifications.models import AuditLog
 from apps.notifications.services import record_audit
+
+
+def _is_secure_request(request) -> bool:
+    if request.is_secure():
+        return True
+    proto = (request.META.get("HTTP_X_FORWARDED_PROTO") or "").lower()
+    return proto == "https"
+
+
+def _set_auth_cookies(response: Response, request, access_str: str, refresh_str: str) -> Response:
+    secure = _is_secure_request(request)
+    samesite = "None" if secure else "Lax"
+    access_max_age = int(settings.SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"].total_seconds())
+    refresh_max_age = int(settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds())
+    response.set_cookie(
+        ACCESS_COOKIE_NAME,
+        access_str,
+        max_age=access_max_age,
+        httponly=True,
+        secure=secure,
+        samesite=samesite,
+        path="/",
+    )
+    response.set_cookie(
+        REFRESH_COOKIE_NAME,
+        refresh_str,
+        max_age=refresh_max_age,
+        httponly=True,
+        secure=secure,
+        samesite=samesite,
+        path="/",
+    )
+    return response
+
+
+def _clear_auth_cookies(response: Response, request) -> Response:
+    secure = _is_secure_request(request)
+    samesite = "None" if secure else "Lax"
+    for name in (ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME):
+        response.delete_cookie(name, path="/", samesite=samesite)
+    return response
+
+
+def _revoke_token_jti(jti: str, token_type: str, user=None, exp_ts=None):
+    if not jti:
+        return
+    expires_at = None
+    if exp_ts:
+        try:
+            expires_at = datetime.fromtimestamp(float(exp_ts), tz=dt_timezone.utc)
+        except (TypeError, ValueError):
+            expires_at = None
+    RevokedToken.objects.get_or_create(
+        jti=str(jti),
+        defaults={
+            "token_type": token_type,
+            "user": user,
+            "expires_at": expires_at,
+        },
+    )
 
 
 class BootstrapStatusView(APIView):
@@ -25,11 +89,18 @@ class BootstrapStatusView(APIView):
     def get(self, request):
         admin_count = User.objects.filter(role__code=Role.ADMIN, is_active=True).count()
         user_count = User.objects.count()
+        is_auth = False
+        try:
+            auth_res = CookieJWTAuthentication().authenticate(request)
+            is_auth = bool(auth_res and auth_res[0] and auth_res[0].is_active)
+        except Exception:
+            is_auth = False
         return Response(
             {
                 "needsAdminSetup": admin_count == 0,
                 "adminCount": admin_count,
                 "userCount": user_count,
+                "authenticated": is_auth,
             }
         )
 
@@ -73,15 +144,18 @@ class BootstrapAdminView(APIView):
             role=admin_role,
         )
         refresh = RefreshToken.for_user(admin_user)
+        access_str = str(refresh.access_token)
+        refresh_str = str(refresh)
         record_audit(admin_user, None, "BOOTSTRAP_ADMIN", "User", admin_user.slug, {"email": admin_user.email}, request)
-        return Response(
+        resp = Response(
             {
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
+                "access": access_str,
+                "refresh": refresh_str,
                 "user": UserSerializer(admin_user).data,
             },
             status=status.HTTP_201_CREATED,
         )
+        return _set_auth_cookies(resp, request, access_str, refresh_str)
 
 
 @method_decorator(ratelimit(key="ip", rate="20/m", method="POST", block=True), name="post")
@@ -110,24 +184,97 @@ class LoginView(APIView):
             )
 
         refresh = RefreshToken.for_user(user)
+        access_str = str(refresh.access_token)
+        refresh_str = str(refresh)
         record_audit(user, None, "LOGIN", "User", user.slug, {"email": user.email}, request)
-        return Response(
+        resp = Response(
             {
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
+                "access": access_str,
+                "refresh": refresh_str,
                 "user": UserSerializer(user).data,
             }
         )
+        return _set_auth_cookies(resp, request, access_str, refresh_str)
 
 
-class RefreshView(TokenRefreshView):
+class RefreshView(APIView):
     permission_classes = [permissions.AllowAny]
+
+    @transaction.atomic
+    def post(self, request):
+        raw_refresh = request.data.get("refresh") or request.COOKIES.get(REFRESH_COOKIE_NAME)
+        if not raw_refresh:
+            resp = Response({"detail": "Refresh token tidak ditemukan."}, status=status.HTTP_401_UNAUTHORIZED)
+            return _clear_auth_cookies(resp, request)
+
+        try:
+            old_refresh = RefreshToken(raw_refresh)
+        except TokenError:
+            resp = Response({"detail": "Refresh token tidak valid atau kedaluwarsa."}, status=status.HTTP_401_UNAUTHORIZED)
+            return _clear_auth_cookies(resp, request)
+
+        old_jti = str(old_refresh.get("jti") or "")
+        if not old_jti or RevokedToken.objects.filter(jti=old_jti).exists():
+            resp = Response({"detail": "Sesi telah berakhir atau token dicabut."}, status=status.HTTP_401_UNAUTHORIZED)
+            return _clear_auth_cookies(resp, request)
+
+        user_id = old_refresh.get("user_id")
+        user = User.objects.select_related("role", "org", "official").filter(id=user_id, is_active=True).first()
+        if not user:
+            resp = Response({"detail": "Akun tidak ditemukan atau tidak aktif."}, status=status.HTTP_401_UNAUTHORIZED)
+            return _clear_auth_cookies(resp, request)
+
+        # Revoke old refresh JTI upon rotation
+        _revoke_token_jti(old_jti, RevokedToken.REFRESH, user=user, exp_ts=old_refresh.get("exp"))
+
+        new_refresh = RefreshToken.for_user(user)
+        access_str = str(new_refresh.access_token)
+        refresh_str = str(new_refresh)
+        resp = Response(
+            {
+                "access": access_str,
+                "refresh": refresh_str,
+                "user": UserSerializer(user).data,
+            }
+        )
+        return _set_auth_cookies(resp, request, access_str, refresh_str)
 
 
 class LogoutView(APIView):
+    permission_classes = [permissions.AllowAny]
+
     def post(self, request):
-        record_audit(request.user, None, "LOGOUT", "User", request.user.slug, {}, request)
-        return Response({"detail": "Berhasil keluar."})
+        actor = request.user if getattr(request, "user", None) and request.user.is_authenticated else None
+
+        # Revoke current access token JTI (if present in cookie or header)
+        raw_access = request.COOKIES.get(ACCESS_COOKIE_NAME)
+        if not raw_access:
+            auth_header = request.META.get("HTTP_AUTHORIZATION") or ""
+            if auth_header.startswith("Bearer "):
+                raw_access = auth_header[7:].strip()
+        if raw_access:
+            try:
+                tok = AccessToken(raw_access)
+                _revoke_token_jti(str(tok.get("jti") or ""), RevokedToken.ACCESS, user=actor, exp_ts=tok.get("exp"))
+            except TokenError:
+                pass
+
+        # Revoke refresh token JTI (if present in cookie or body)
+        raw_refresh = request.data.get("refresh") or request.COOKIES.get(REFRESH_COOKIE_NAME)
+        if raw_refresh:
+            try:
+                rtok = RefreshToken(raw_refresh)
+                if actor is None:
+                    actor = User.objects.filter(id=rtok.get("user_id")).first()
+                _revoke_token_jti(str(rtok.get("jti") or ""), RevokedToken.REFRESH, user=actor, exp_ts=rtok.get("exp"))
+            except TokenError:
+                pass
+
+        if actor is not None:
+            record_audit(actor, None, "LOGOUT", "User", actor.slug, {}, request)
+
+        resp = Response({"detail": "Berhasil keluar."})
+        return _clear_auth_cookies(resp, request)
 
 
 class MeView(APIView):

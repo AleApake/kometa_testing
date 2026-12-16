@@ -1,20 +1,31 @@
 <!doctype html>
-<html lang="id" data-theme="light">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>KOMETA — Sistem Korespondensi KBOM · Universitas Budi Luhur</title>
-    <meta name="description" content="Sistem Korespondensi dan Persetujuan Berjenjang Organisasi Kemahasiswaan Universitas Budi Luhur (KBOM)." />
-    <meta property="og:title" content="KOMETA — Sistem Korespondensi KBOM · Universitas Budi Luhur" />
-    <meta property="og:description" content="Sistem Korespondensi dan Persetujuan Berjenjang Organisasi Kemahasiswaan Universitas Budi Luhur (KBOM)." />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <meta name="kometa-api-base" content="/api" />
+    <title>KOMETA — Sistem Korespondensi &amp; Persetujuan KBOM</title>
+    <meta name="description" content="Sistem Korespondensi, Persetujuan Digital QR, dan Tata Kelola Surat Resmi KBOM Universitas Budi Luhur." />
+    <link rel="stylesheet" href="/assets/css/kometa.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div style="min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px">
+      <div class="card card-p" style="text-align:center;max-width:380px;width:100%">
+        <div style="font-weight:800;font-size:18px;letter-spacing:.1em;color:var(--navy)">KOMETA</div>
+        <p style="font-size:13px;color:var(--muted);margin-top:6px">Memeriksa sesi autentikasi Anda...</p>
+      </div>
+    </div>
+    <script type="module">
+      import { api } from '/services/api.js';
+      api.bootstrapStatus()
+        .then((st) => {
+          if (st && st.authenticated) {
+            window.location.replace('/dashboard.html');
+          } else {
+            window.location.replace('/login.html');
+          }
+        })
+        .catch(() => { window.location.replace('/login.html'); });
+    </script>
   </body>
 </html>

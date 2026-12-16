@@ -1,22 +1,21 @@
-# Panduan Instalasi & Menjalankan KOMETA di Laptop Pribadi
+# Panduan Instalasi & Menjalankan KOMETA
 
-Dokumen ini menjelaskan langkah lengkap menjalankan **KOMETA** dengan **MariaDB + phpMyAdmin** dan **Python Django + DRF** di laptop pribadi, terhubung ke **Frontend Vercel** melalui **Cloudflare Tunnel**.
+Dokumen ini menjelaskan langkah lengkap menjalankan **KOMETA** dengan **XAMPP MariaDB 10.11 + phpMyAdmin**, **Python Django + DRF**, dan **Frontend Statis HTML5/CSS3/Vanilla JS**.
 
 ---
 
 ## 1. Prasyarat Perangkat Lunak di Laptop
 
 - **Python**: 3.11 atau 3.12 (`python --version` / `python3 --version`)
-- **MariaDB Server + phpMyAdmin** (bawaan XAMPP/Laragon atau MariaDB Server terpisah)
-- **Cloudflared** (Cloudflare Tunnel CLI — lihat `docs/deployment_cloudflare_tunnel.md`)
-- **Node.js**: 20 LTS atau 22 LTS *(opsional jika ingin test/build frontend lokal)*
+- **XAMPP MariaDB 10.11 + phpMyAdmin** (atau MariaDB Server lokal)
+- **Cloudflared** (Cloudflare Tunnel CLI — lihat `docs/deployment_cloudflare_tunnel.md` dan `deployment/cloudflare/README.md`)
 - **Git**
 
 ---
 
 ## 2. Siapkan Database MariaDB (`kometa`) via phpMyAdmin
 
-1. Jalankan **MariaDB Server** dan **phpMyAdmin** di laptop.
+1. Jalankan **MariaDB Server (MySQL)** dan **phpMyAdmin** di panel XAMPP.
 2. Ikuti `docs/database_mariadb_local.md` (atau jalankan `database/mariadb/01_init.sql` setelah mengganti password) untuk membuat database **`kometa`** dan user khusus **`kometa_django`** dengan hak akses hanya pada `kometa.*`.
 
 ---
@@ -41,7 +40,7 @@ Edit `backend/.env` dan isi:
 - `DJANGO_SECRET_KEY`, `JWT_SECRET`, `QR_HMAC_SECRET` (string acak kuat)
 - `FRONTEND_URL=https://kometa-nine.vercel.app`
 - `BACKEND_URL=<URL HTTPS Cloudflare Tunnel Anda>`
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` (App Password jika memakai Gmail), `SMTP_FROM`
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
 
 Jalankan migrasi & inisialisasi referensi dasar (0 akun dummy & 0 data contoh):
 
@@ -66,24 +65,22 @@ python manage.py init_reference_data
     gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3 --timeout 120
     ```
 
-*(Penting: Jangan lupa menyalakan `cloudflared` agar frontend Vercel dapat mengakses server `127.0.0.1:8000` secara publik — lihat `docs/deployment_cloudflare_tunnel.md`.)*
-
 ---
 
-## 4. Pengembangan Frontend Lokal (Opsional)
+## 4. Menjalankan Runtime Preview Terintegrasi (Tanpa Instalasi MariaDB/Django)
+
+Jika ingin menjalankan backend + frontend statis langsung pada port `3000` dengan Python stdlib murni:
 
 ```bash
-cd frontend
-npm install
-# Untuk test lokal ke http://127.0.0.1:8000/api (HANYA di laptop lokal, BUKAN untuk env Vercel production):
-# echo 'VITE_API_BASE_URL=http://127.0.0.1:8000/api' > .env.local
-npm run dev
+python3 backend/run_preview.py
 ```
+
+Aplikasi terbuka langsung di `http://localhost:3000`.
 
 ---
 
 ## 5. Verifikasi Awal
 
-1. Buka `http://127.0.0.1:8000/api/health/` -> harus mengembalikan `{"status": "ok", "database": true, "engine": "mysql"}`.
+1. Buka `http://127.0.0.1:8000/api/health/` -> harus mengembalikan `{"status": "ok", "database": true, "engine": "mysql"}` (pada Django + MariaDB).
 2. Buka `https://<URL-CLOUDFLARE-TUNNEL>/api/health/` dari jaringan HP/eksternal -> harus mengembalikan respon `200 OK` yang sama.
 3. Buka URL Vercel Anda (`https://kometa-nine.vercel.app`) -> buat akun **Administrator pertama** lewat layar **Setup Pertama Kali** (atau jalankan `python manage.py createsuperuser`).
