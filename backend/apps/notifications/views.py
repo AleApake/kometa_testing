@@ -89,7 +89,14 @@ class EmailLogRetryView(APIView):
         if getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
             send_email_log_task(log.id)
         else:
-            send_email_log_task.delay(log.id)
+            try:
+                send_email_log_task.delay(log.id)
+            except Exception as exc:
+                log.status = EmailLog.STATUS_FAILED
+                log.retry_count += 1
+                log.error_message = f"Queue dispatch error: {exc}"[:1000]
+                log.save(update_fields=["status", "retry_count", "error_message"])
+                return Response(EmailLogSerializer(log).data, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         log.refresh_from_db()
         return Response(EmailLogSerializer(log).data)
 

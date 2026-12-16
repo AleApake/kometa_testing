@@ -41,15 +41,13 @@ Jika Anda memiliki domain di Cloudflare DNS, URL backend bersifat permanen:
    ```bash
    cloudflared tunnel create kometa-backend
    ```
-3. Daftarkan DNS CNAME (contoh subdomain `api-kometa.domain-anda.com`):
-   ```bash
-   cloudflared tunnel route dns kometa-backend api-kometa.domain-anda.com
+3. Daftarkan DNS CNAME (contoh subdomain `api.kometa.DOMAIN-UTAMA`):
+   ```powershell
+   cloudflared tunnel route dns kometa-backend api.kometa.DOMAIN-UTAMA
    ```
-4. Salin `deployment/cloudflare/tunnel-config.example.yml` (atau `backend/cloudflared-config.example.yml`) ke `~/.cloudflared/config.yml` (atau `C:\Users\<USER>\.cloudflared\config.yml`) lalu sesuaikan `tunnel` UUID, path `credentials-file`, dan `hostname`.
-5. Jalankan tunnel:
-   ```bash
-   cloudflared tunnel run kometa-backend
-   ```
+4. Salin `deployment/cloudflare/tunnel-config.example.yml` (atau `backend/cloudflared-config.example.yml`) ke `C:\Users\<WINDOWS_USER>\.cloudflared\config.yml` lalu sesuaikan `tunnel` UUID dan `credentials-file`.
+5. Jalankan dengan skrip `.\deployment\windows\start-cloudflare.ps1` atau pasang Windows Service dengan `.\deployment\windows\install-cloudflare-service.ps1`.
+   Panduan operasional lengkap dan troubleshooting tersedia di [`docs/CLOUDFLARE_TUNNEL.md`](CLOUDFLARE_TUNNEL.md).
 
 ---
 
@@ -57,16 +55,16 @@ Jika Anda memiliki domain di Cloudflare DNS, URL backend bersifat permanen:
 
 1. Di `backend/.env`:
    ```env
-   FRONTEND_URL=https://kometa-nine.vercel.app
-   BACKEND_URL=https://<URL-TUNNEL-ANDA>
-   CORS_ALLOWED_ORIGINS=https://kometa-nine.vercel.app
-   CSRF_TRUSTED_ORIGINS=https://kometa-nine.vercel.app
+   FRONTEND_URL=https://kometa.DOMAIN-UTAMA
+   BACKEND_URL=https://api.kometa.DOMAIN-UTAMA
+   ALLOWED_HOSTS=localhost,127.0.0.1,api.kometa.DOMAIN-UTAMA
+   CORS_ALLOWED_ORIGINS=https://kometa.DOMAIN-UTAMA
+   CSRF_TRUSTED_ORIGINS=https://kometa.DOMAIN-UTAMA,https://api.kometa.DOMAIN-UTAMA
    ```
-   *(Restart server Django agar `JWT_AUTH_COOKIE_SECURE=True`, `JWT_AUTH_COOKIE_SAMESITE='None'`, dan `CORS_ALLOW_CREDENTIALS=True` aktif untuk cookie `HttpOnly` lintas-origin.)*
-2. Uji dari browser / jaringan seluler (HP tanpa Wi-Fi laptop):
-   Buka `https://<URL-TUNNEL-ANDA>/api/health/` -> harus mengembalikan:
+   *(Restart server Waitress agar cookie `HttpOnly; Secure; SameSite=None` dan `CORS_ALLOW_CREDENTIALS=True` aktif untuk sesi lintas-origin.)*
+2. Uji dari terminal atau jaringan seluler (`.\deployment\windows\health-check.ps1`):
+   Buka `https://api.kometa.DOMAIN-UTAMA/api/health/` -> harus mengembalikan:
    ```json
    {"status": "ok", "database": true, "engine": "mysql"}
    ```
-3. Di `frontend/` (`<meta name="kometa-api-base">` atau `window.KOMETA_CONFIG`):
-   - Arahkan ke `https://<URL-TUNNEL-ANDA>/api` lalu deploy ke Vercel (`docs/deployment_vercel.md`).
+3. Frontend menggunakan sumber konfigurasi global tunggal di `frontend/assets/js/core/kometa-config.js` & `frontend/assets/js/core/config.js` yang otomatis mengarah ke `https://api.kometa.DOMAIN-UTAMA/api` saat dijalankan di domain non-lokal.

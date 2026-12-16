@@ -37,6 +37,7 @@ initAuthenticatedPage({
       rejectCategory: 'dokumen_kurang',
       note: '',
       submitting: false,
+      previewSheet: 'all',
     };
 
     async function loadLetter() {
@@ -391,15 +392,42 @@ initAuthenticatedPage({
         </div>
 
         <div class="card" style="margin-top:16px">
-          <div class="card-h">
+          <div class="card-h" style="flex-wrap:wrap;gap:8px">
             <h3>Pratinjau Dokumen Resmi &amp; Lembar Pengesahan</h3>
-            <a href="/surat/daftar.html?mode=riwayat" class="btn btn-sec btn-sm" style="text-decoration:none">Kembali ke Daftar</a>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <div class="seg" role="group" aria-label="Pilih Lembar Pratinjau">
+                <button type="button" class="${view.previewSheet === 'all' ? 'on' : ''}" data-sheet-tab="all">Semua</button>
+                <button type="button" class="${view.previewSheet === 'sheet-1' ? 'on' : ''}" data-sheet-tab="sheet-1">Lembar 1</button>
+                <button type="button" class="${view.previewSheet === 'sheet-2' ? 'on' : ''}" data-sheet-tab="sheet-2">Lembar 2</button>
+                ${(letter.files || []).length > 0 ? `<button type="button" class="${view.previewSheet === 'sheet-3' ? 'on' : ''}" data-sheet-tab="sheet-3">Lembar 3</button>` : ''}
+              </div>
+              <a href="/surat/daftar.html?mode=riwayat" class="btn btn-sec btn-sm" style="text-decoration:none">Kembali ke Daftar</a>
+            </div>
           </div>
           <div class="card-b pv-inline" id="inline-paper-wrap">
             ${renderPaperSheetHtml({ letter, state })}
           </div>
         </div>
       `;
+
+      const applySheetFilter = () => {
+        const wrap = document.getElementById('inline-paper-wrap');
+        if (!wrap) return;
+        wrap.querySelectorAll('.paper-sheet').forEach((sh) => {
+          sh.style.display = view.previewSheet === 'all' || sh.id === view.previewSheet ? '' : 'none';
+        });
+        mount.querySelectorAll('[data-sheet-tab]').forEach((b) => {
+          b.classList.toggle('on', b.getAttribute('data-sheet-tab') === view.previewSheet);
+        });
+      };
+      applySheetFilter();
+
+      mount.querySelectorAll('[data-sheet-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          view.previewSheet = btn.getAttribute('data-sheet-tab') || 'all';
+          applySheetFilter();
+        });
+      });
 
       bindPaperSheetEvents(mount, letter.slug, toast);
 

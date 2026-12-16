@@ -1,5 +1,5 @@
 import { api } from '../../../services/api.js';
-import { getApiBase, getPathSegmentAfter, getQueryParam } from '../core/config.js';
+import { getPathSegmentAfter, getQueryParam } from '../core/config.js';
 import { brandCrestSvg, iconSvg } from '../core/icons.js';
 import { decodeQrFromImageFile, extractTokenFromQrPayload } from '../core/qr.js';
 import { escapeHtml, formatDateTime } from '../core/workflow.js';
@@ -70,25 +70,19 @@ async function main() {
     }
 
     try {
-      const res = await fetch(`${getApiBase()}/verify/${encodeURIComponent(clean)}/`, {
-        credentials: 'include',
-      });
-      const data = await res.json().catch(() => null);
-      if (data && typeof data === 'object') {
-        state.result = res.ok ? data : { valid: false, token: clean, ...data };
+      const data = await api.verifyQr(clean);
+      state.result = data && typeof data === 'object' ? data : { valid: false, token: clean, detail: 'Kode QR tidak valid atau tidak terdaftar.' };
+    } catch (err) {
+      const errData = err && typeof err === 'object' ? err.data : null;
+      if (errData && typeof errData === 'object') {
+        state.result = { valid: false, token: clean, ...errData };
       } else {
         state.result = {
           valid: false,
           token: clean,
-          detail: 'Kode QR tidak valid atau tidak terdaftar.',
+          detail: err instanceof Error ? err.message : 'Gagal menghubungi server verifikasi.',
         };
       }
-    } catch (err) {
-      state.result = {
-        valid: false,
-        token: clean,
-        detail: err instanceof Error ? err.message : 'Gagal menghubungi server verifikasi.',
-      };
     } finally {
       state.loading = false;
       render();

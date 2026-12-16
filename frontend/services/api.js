@@ -1,5 +1,14 @@
 import { getApiBase } from '../assets/js/core/config.js';
 
+export class ApiError extends Error {
+  constructor(message, status = 0, data = null) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.data = data;
+  }
+}
+
 let refreshPromise = null;
 
 async function tryRefreshSession() {
@@ -25,24 +34,80 @@ function redirectToLoginIfProtected() {
   window.location.href = '/login.html';
 }
 
+function isHtmlBody(text) {
+  const trimmed = String(text || '').trim().toLowerCase();
+  return trimmed.startsWith('<!doctype') || trimmed.startsWith('<html');
+}
+
+export function parseResponsePayload(text) {
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return isHtmlBody(text) ? null : text;
+  }
+}
+
+export function formatHttpErrorMessage(status, data, fallbackPrefix = 'Permintaan gagal') {
+  const parsedMsg =
+    (data && typeof data === 'object' && (data.detail || data.message || data.error)) ||
+    (data && typeof data === 'object' ? Object.values(data).flat().filter(Boolean).join(', ') : '') ||
+    (typeof data === 'string' && !isHtmlBody(data) ? data.trim() : '');
+
+  if (status === 401) {
+    return String(parsedMsg || 'Sesi Anda telah berakhir. Silakan masuk kembali.');
+  }
+  if (status === 403) {
+    return String(parsedMsg || 'Akses ditolak (HTTP 403). Anda tidak memiliki izin untuk tindakan ini.');
+  }
+  if (status === 502) {
+    return 'Gateway backend tidak dapat dijangkau (HTTP 502). Periksa layanan Waitress dan Cloudflare Tunnel.';
+  }
+  if (status === 503) {
+    return String(
+      parsedMsg || 'Layanan atau basis data backend sedang tidak tersedia (HTTP 503). Silakan coba beberapa saat lagi.'
+    );
+  }
+  return String(parsedMsg || `${fallbackPrefix} (HTTP ${status})`);
+}
+
+async function safeFetch(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch {
+    throw new ApiError(
+      'Tidak dapat terhubung ke server backend KOMETA. Periksa koneksi jaringan atau status Cloudflare Tunnel.',
+      0,
+      null
+    );
+  }
+}
+
 async function request(path, options = {}, retryOn401 = true) {
   const headers = { ...(options.headers || {}) };
   if (!(options.body instanceof FormData) && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(`${getApiBase()}${path}`, {
+  const res = await safeFetch(`${getApiBase()}${path}`, {
     ...options,
     credentials: 'include',
     headers,
   });
 
-  if (res.status === 401 && retryOn401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/refresh') && !path.startsWith('/auth/bootstrap')) {
+  if (
+    res.status === 401 &&
+    retryOn401 &&
+    !path.startsWith('/auth/login') &&
+    !path.startsWith('/auth/refresh') &&
+    !path.startsWith('/auth/bootstrap')
+  ) {
     const refreshed = await tryRefreshSession();
     if (refreshed) {
       return request(path, options, false);
     }
     redirectToLoginIfProtected();
+    throw new ApiError('Sesi Anda telah berakhir. Silakan masuk kembali.', 401, null);
   }
 
   if (res.status === 204) {
@@ -50,34 +115,30 @@ async function request(path, options = {}, retryOn401 = true) {
   }
 
   const text = await res.text();
-  let data = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = text;
-  }
+  const data = parseResponsePayload(text);
 
   if (!res.ok) {
-    const msg =
-      (data && (data.detail || data.message || data.error)) ||
-      (typeof data === 'object' && data !== null ? Object.values(data).flat().join(', ') : '') ||
-      `HTTP ${res.status}`;
-    throw new Error(String(msg));
+    throw new ApiError(formatHttpErrorMessage(res.status, data), res.status, data);
   }
 
   return data;
 }
 
 async function fetchBlob(path, fallbackFilename) {
-  let res = await fetch(`${getApiBase()}${path}`, { credentials: 'include' });
+  let res = await safeFetch(`${getApiBase()}${path}`, { credentials: 'include' });
   if (res.status === 401) {
     const ok = await tryRefreshSession();
     if (ok) {
-      res = await fetch(`${getApiBase()}${path}`, { credentials: 'include' });
+      res = await safeFetch(`${getApiBase()}${path}`, { credentials: 'include' });
+    } else {
+      redirectToLoginIfProtected();
+      throw new ApiError('Sesi Anda telah berakhir. Silakan masuk kembali.', 401, null);
     }
   }
   if (!res.ok) {
-    throw new Error(`Gagal mengunduh file (HTTP ${res.status})`);
+    const errText = await res.text().catch(() => '');
+    const errData = parseResponsePayload(errText);
+    throw new ApiError(formatHttpErrorMessage(res.status, errData, 'Gagal mengunduh file'), res.status, errData);
   }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

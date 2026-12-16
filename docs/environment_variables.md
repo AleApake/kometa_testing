@@ -21,25 +21,28 @@ Dokumen ini merangkum seluruh environment variables yang harus dikonfigurasi di 
 | `DB_PORT` | Wajib | `3306` | Port MariaDB lokal (sesuaikan jika memakai port lain di XAMPP) |
 | `DB_CONNECT_TIMEOUT` | Wajib | `10` | Timeout koneksi (detik) |
 | `DB_CONN_MAX_AGE` | Wajib | `60` | Umur koneksi persisten Django ORM (detik) |
-| `FRONTEND_URL` | Wajib | `https://kometa-nine.vercel.app` | Origin Vercel untuk CORS, CSRF, & tautan email/QR |
-| `BACKEND_URL` | **Wajib** | `https://<url-tunnel-anda>` | URL HTTPS Cloudflare Tunnel (otomatis ditambahkan ke `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, dan mengaktifkan cookie `SameSite=None; Secure`) |
-| `ALLOWED_HOSTS` | Wajib | `localhost,127.0.0.1` | Host lokal tambahan |
-| `CORS_ALLOWED_ORIGINS` | Wajib | `https://kometa-nine.vercel.app` | **Hanya** izinkan origin Vercel KOMETA (`CORS_ALLOW_CREDENTIALS = True`) |
-| `CSRF_TRUSTED_ORIGINS` | Wajib | `https://kometa-nine.vercel.app` | Origin terpercaya untuk proteksi CSRF |
-| `CELERY_TASK_ALWAYS_EAGER` | Wajib | `True` | `True` mengirim email SMTP langsung tanpa harus menjalankan Redis/Celery worker terpisah |
+| `FRONTEND_URL` | Wajib | `https://kometa.DOMAIN-UTAMA` | Origin Vercel untuk CORS, CSRF, & tautan email/QR |
+| `BACKEND_URL` | **Wajib** | `https://api.kometa.DOMAIN-UTAMA` | URL HTTPS Cloudflare Named Tunnel (otomatis ditambahkan ke `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, dan mengaktifkan cookie `SameSite=None; Secure`) |
+| `ALLOWED_HOSTS` | Wajib | `localhost,127.0.0.1,api.kometa.DOMAIN-UTAMA` | Host yang diizinkan menerima HTTP request |
+| `CORS_ALLOWED_ORIGINS` | Wajib | `https://kometa.DOMAIN-UTAMA` | **Hanya** izinkan origin frontend KOMETA (`CORS_ALLOW_CREDENTIALS = True`) |
+| `CSRF_TRUSTED_ORIGINS` | Wajib | `https://kometa.DOMAIN-UTAMA,https://api.kometa.DOMAIN-UTAMA` | Origin terpercaya untuk proteksi CSRF/Origin |
+| `CELERY_TASK_ALWAYS_EAGER` | Wajib | `True` | `True` mengirim email SMTP langsung; set `False` hanya jika Redis + Celery worker berjalan aktif |
+| `REDIS_URL` | Opsional | `redis://127.0.0.1:6379/0` | Broker Redis bila `CELERY_TASK_ALWAYS_EAGER=False` |
 | `SMTP_HOST` | Wajib | `smtp.gmail.com` | Server SMTP pengirim email |
 | `SMTP_PORT` | Wajib | `587` | Port STARTTLS |
 | `SMTP_USE_TLS` | Wajib | `True` | Aktifkan STARTTLS |
-| `SMTP_USER` | Wajib | `jalerbelajar@gmail.com` | Alamat akun pengirim SMTP |
+| `SMTP_USER` | Wajib | `noreply@example.com` | Alamat akun pengirim SMTP |
 | `SMTP_PASS` | **Rahasia** | *(App Password Gmail)* | Wajib 16-karakter Google App Password |
-| `SMTP_FROM` | Wajib | `KOMETA UBL <jalerbelajar@gmail.com>` | Header pengirim email notifikasi |
+| `SMTP_FROM` | Wajib | `KOMETA UBL <noreply@example.com>` | Header pengirim email notifikasi |
 
 ---
 
 ## 2. Frontend Statis HTML5 + Vanilla JS (`frontend/`)
 
-Karena frontend tidak lagi menggunakan bundler Vite, konfigurasi API origin dibaca langsung oleh `frontend/assets/js/core/config.js` sesuai prioritas berikut:
+Konfigurasi API origin dipusatkan pada satu sumber global di `frontend/assets/js/core/kometa-config.js` dan `frontend/assets/js/core/config.js` sesuai urutan prioritas berikut:
 
-1. `window.KOMETA_CONFIG = { apiBase: "https://<url-tunnel-anda>/api" }`
-2. Tag `<meta name="kometa-api-base" content="https://<url-tunnel-anda>/api" />` pada file HTML halaman.
-3. Fallback default `/api` (untuk same-origin preview lokal via `python3 backend/run_preview.py`).
+1. `window.KOMETA_CONFIG = { apiBase: "https://..." }` (override eksplisit).
+2. Tag `<meta name="kometa-api-base" content="https://..." />` bila diisi nilai non-kosong dan bukan placeholder `/api`.
+3. Resolusi otomatis berbasis hostname:
+   - `localhost`, `127.0.0.1`, `[::1]` -> `/api` (same-origin).
+   - Domain produksi lainnya (`kometa.DOMAIN-UTAMA` / Vercel) -> `https://api.kometa.DOMAIN-UTAMA/api`.

@@ -1,3 +1,5 @@
+import logging
+
 from django.conf import settings
 from django.db import connections
 from django.urls import path, re_path
@@ -70,6 +72,9 @@ from apps.templates.views import TemplateDetailView, TemplateListCreateView
 from apps.workflows.views import WorkflowListView, WorkflowOrgUpdateView
 
 
+logger = logging.getLogger("kometa.health")
+
+
 class HealthCheckView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -78,9 +83,14 @@ class HealthCheckView(APIView):
             with connections["default"].cursor() as cur:
                 cur.execute("SELECT 1")
             db_ok = True
-        except Exception as exc:
+        except Exception:
+            logger.exception("Database health check failed")
             return Response(
-                {"status": "unhealthy", "database": False, "error": str(exc)},
+                {
+                    "status": "unhealthy",
+                    "database": False,
+                    "detail": "Layanan basis data sedang tidak tersedia.",
+                },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         return Response(

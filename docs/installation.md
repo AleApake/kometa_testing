@@ -8,7 +8,7 @@ Dokumen ini menjelaskan langkah lengkap menjalankan **KOMETA** dengan **XAMPP Ma
 
 - **Python**: 3.11 atau 3.12 (`python --version` / `python3 --version`)
 - **XAMPP MariaDB 10.11 + phpMyAdmin** (atau MariaDB Server lokal)
-- **Cloudflared** (Cloudflare Tunnel CLI — lihat `docs/deployment_cloudflare_tunnel.md` dan `deployment/cloudflare/README.md`)
+- **Cloudflared** (Cloudflare Named Tunnel CLI — lihat `docs/CLOUDFLARE_TUNNEL.md` dan `deployment/cloudflare/README.md`)
 - **Git**
 
 ---
@@ -38,8 +38,8 @@ cp .env.example .env
 Edit `backend/.env` dan isi:
 - `DB_NAME=kometa`, `DB_USER=kometa_django`, `DB_PASSWORD=<password_lokal_anda>`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`
 - `DJANGO_SECRET_KEY`, `JWT_SECRET`, `QR_HMAC_SECRET` (string acak kuat)
-- `FRONTEND_URL=https://kometa-nine.vercel.app`
-- `BACKEND_URL=<URL HTTPS Cloudflare Tunnel Anda>`
+- `FRONTEND_URL=https://kometa.DOMAIN-UTAMA`
+- `BACKEND_URL=https://api.kometa.DOMAIN-UTAMA`
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
 
 Jalankan migrasi & inisialisasi referensi dasar (0 akun dummy & 0 data contoh):
@@ -50,20 +50,19 @@ python manage.py migrate
 python manage.py init_reference_data
 ```
 
-### Menjalankan Server Django di Laptop
-- **Untuk pengembangan lokal cepat (`development`)**:
+### Menjalankan Server Django di Laptop / Windows
+- **Produksi Windows via skrip PowerShell (Waitress `127.0.0.1:8000`)**:
+  ```powershell
+  .\deployment\windows\start-backend.ps1
+  ```
+- **Produksi Windows manual (tanpa skrip)**:
+  ```powershell
+  python -m waitress --host=127.0.0.1 --port=8000 --threads=8 config.wsgi:application
+  ```
+- **Pengembangan lokal (`development`)**:
   ```bash
   python manage.py runserver 127.0.0.1:8000
   ```
-- **Untuk akses stabil via Cloudflare Tunnel (`production`, direkomendasikan)**:
-  - **Windows** (menggunakan `waitress` dari `requirements.txt`):
-    ```powershell
-    python -m waitress --host=127.0.0.1 --port=8000 config.wsgi:application
-    ```
-  - **macOS / Linux** (menggunakan `gunicorn`):
-    ```bash
-    gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3 --timeout 120
-    ```
 
 ---
 
@@ -82,5 +81,5 @@ Aplikasi terbuka langsung di `http://localhost:3000`.
 ## 5. Verifikasi Awal
 
 1. Buka `http://127.0.0.1:8000/api/health/` -> harus mengembalikan `{"status": "ok", "database": true, "engine": "mysql"}` (pada Django + MariaDB).
-2. Buka `https://<URL-CLOUDFLARE-TUNNEL>/api/health/` dari jaringan HP/eksternal -> harus mengembalikan respon `200 OK` yang sama.
-3. Buka URL Vercel Anda (`https://kometa-nine.vercel.app`) -> buat akun **Administrator pertama** lewat layar **Setup Pertama Kali** (atau jalankan `python manage.py createsuperuser`).
+2. Buka `https://api.kometa.DOMAIN-UTAMA/api/health/` dari jaringan HP/eksternal (atau jalankan `.\deployment\windows\health-check.ps1`) -> harus mengembalikan respon `200 OK` yang sama.
+3. Buka URL Vercel Anda (`https://kometa.DOMAIN-UTAMA`) -> buat akun **Administrator pertama** lewat layar **Setup Pertama Kali** (atau jalankan `python manage.py createsuperuser`).

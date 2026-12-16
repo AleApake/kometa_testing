@@ -447,41 +447,44 @@ initAuthenticatedPage({
         ${
           isAdmin
             ? `
-              <div class="an-filter">
+              <div class="an-filter" style="justify-content:space-between">
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                  <div style="display:inline-flex;align-items:center;gap:6px">
+                    <span class="fl">Periode:</span>
+                    <select id="an-period" class="select" aria-label="Filter Periode">
+                      <option value="all" ${view.period === 'all' ? 'selected' : ''}>Semua Waktu</option>
+                      <option value="30" ${view.period === '30' ? 'selected' : ''}>30 Hari Terakhir</option>
+                      <option value="90" ${view.period === '90' ? 'selected' : ''}>90 Hari Terakhir</option>
+                      <option value="year" ${view.period === 'year' ? 'selected' : ''}>Tahun Ini</option>
+                    </select>
+                  </div>
+                  <div style="display:inline-flex;align-items:center;gap:6px">
+                    <span class="fl">Kategori:</span>
+                    <select id="an-cat" class="select" aria-label="Filter Kategori">
+                      <option value="all" ${view.scopeCategory === 'all' ? 'selected' : ''}>Semua Kategori</option>
+                      <option value="HIMA" ${view.scopeCategory === 'HIMA' ? 'selected' : ''}>HIMA</option>
+                      <option value="BEM" ${view.scopeCategory === 'BEM' ? 'selected' : ''}>BEM</option>
+                      <option value="UKM" ${view.scopeCategory === 'UKM' ? 'selected' : ''}>UKM</option>
+                      <option value="Komunitas" ${view.scopeCategory === 'Komunitas' ? 'selected' : ''}>Komunitas</option>
+                    </select>
+                  </div>
+                  <div style="display:inline-flex;align-items:center;gap:6px">
+                    <span class="fl">Organisasi:</span>
+                    <select id="an-org" class="select" aria-label="Filter Organisasi">
+                      <option value="all" ${view.scopeOrg === 'all' ? 'selected' : ''}>Semua KBOM</option>
+                      ${orgs
+                        .map((o) => `<option value="${escapeHtml(o.slug)}" ${view.scopeOrg === o.slug ? 'selected' : ''}>${escapeHtml(o.short)}</option>`)
+                        .join('')}
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div style="margin-bottom:14px">
                 <div class="seg" role="tablist" aria-label="Tab Analitik">
                   <button type="button" data-an-tab="overview" class="${view.tab === 'overview' ? 'on' : ''}">Ringkasan &amp; Tren</button>
                   <button type="button" data-an-tab="success" class="${view.tab === 'success' ? 'on' : ''}">Keberhasilan &amp; Penolakan</button>
                   <button type="button" data-an-tab="speed" class="${view.tab === 'speed' ? 'on' : ''}">Kecepatan &amp; Bottleneck</button>
                   <button type="button" data-an-tab="org" class="${view.tab === 'org' ? 'on' : ''}">Organisasi &amp; Fasilitas</button>
-                </div>
-                <div style="flex:1 1 12px"></div>
-                <div style="display:inline-flex;align-items:center;gap:6px">
-                  <span class="fl">Periode:</span>
-                  <select id="an-period" class="select" aria-label="Filter Periode">
-                    <option value="all" ${view.period === 'all' ? 'selected' : ''}>Semua Waktu</option>
-                    <option value="30" ${view.period === '30' ? 'selected' : ''}>30 Hari Terakhir</option>
-                    <option value="90" ${view.period === '90' ? 'selected' : ''}>90 Hari Terakhir</option>
-                    <option value="year" ${view.period === 'year' ? 'selected' : ''}>Tahun Ini</option>
-                  </select>
-                </div>
-                <div style="display:inline-flex;align-items:center;gap:6px">
-                  <span class="fl">Kategori:</span>
-                  <select id="an-cat" class="select" aria-label="Filter Kategori">
-                    <option value="all" ${view.scopeCategory === 'all' ? 'selected' : ''}>Semua Kategori</option>
-                    <option value="HIMA" ${view.scopeCategory === 'HIMA' ? 'selected' : ''}>HIMA</option>
-                    <option value="BEM" ${view.scopeCategory === 'BEM' ? 'selected' : ''}>BEM</option>
-                    <option value="UKM" ${view.scopeCategory === 'UKM' ? 'selected' : ''}>UKM</option>
-                    <option value="Komunitas" ${view.scopeCategory === 'Komunitas' ? 'selected' : ''}>Komunitas</option>
-                  </select>
-                </div>
-                <div style="display:inline-flex;align-items:center;gap:6px">
-                  <span class="fl">Organisasi:</span>
-                  <select id="an-org" class="select" aria-label="Filter Organisasi">
-                    <option value="all" ${view.scopeOrg === 'all' ? 'selected' : ''}>Semua KBOM</option>
-                    ${orgs
-                      .map((o) => `<option value="${escapeHtml(o.slug)}" ${view.scopeOrg === o.slug ? 'selected' : ''}>${escapeHtml(o.short)}</option>`)
-                      .join('')}
-                  </select>
                 </div>
               </div>
               ${renderAnalyticsTab()}

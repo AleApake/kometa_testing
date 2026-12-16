@@ -12,7 +12,12 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
-from apps.accounts.authentication import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME
+from apps.accounts.authentication import (
+    ACCESS_COOKIE_NAME,
+    REFRESH_COOKIE_NAME,
+    CookieJWTAuthentication,
+    validate_cookie_request_origin,
+)
 from apps.accounts.models import RevokedToken, Role, User
 from apps.accounts.permissions import IsAdminRole
 from apps.accounts.serializers import UserSerializer
@@ -149,8 +154,6 @@ class BootstrapAdminView(APIView):
         record_audit(admin_user, None, "BOOTSTRAP_ADMIN", "User", admin_user.slug, {"email": admin_user.email}, request)
         resp = Response(
             {
-                "access": access_str,
-                "refresh": refresh_str,
                 "user": UserSerializer(admin_user).data,
             },
             status=status.HTTP_201_CREATED,
@@ -189,8 +192,6 @@ class LoginView(APIView):
         record_audit(user, None, "LOGIN", "User", user.slug, {"email": user.email}, request)
         resp = Response(
             {
-                "access": access_str,
-                "refresh": refresh_str,
                 "user": UserSerializer(user).data,
             }
         )
@@ -202,7 +203,11 @@ class RefreshView(APIView):
 
     @transaction.atomic
     def post(self, request):
-        raw_refresh = request.data.get("refresh") or request.COOKIES.get(REFRESH_COOKIE_NAME)
+        raw_refresh_body = request.data.get("refresh")
+        raw_refresh_cookie = request.COOKIES.get(REFRESH_COOKIE_NAME)
+        if not raw_refresh_body and raw_refresh_cookie:
+            validate_cookie_request_origin(request)
+        raw_refresh = raw_refresh_body or raw_refresh_cookie
         if not raw_refresh:
             resp = Response({"detail": "Refresh token tidak ditemukan."}, status=status.HTTP_401_UNAUTHORIZED)
             return _clear_auth_cookies(resp, request)
@@ -232,8 +237,6 @@ class RefreshView(APIView):
         refresh_str = str(new_refresh)
         resp = Response(
             {
-                "access": access_str,
-                "refresh": refresh_str,
                 "user": UserSerializer(user).data,
             }
         )

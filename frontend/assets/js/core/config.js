@@ -1,3 +1,6 @@
+export const PRODUCTION_API_BASE = 'https://api.kometa.DOMAIN-UTAMA/api';
+const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '']);
+
 export function normalizeApiBase(raw) {
   const trimmed = (raw || '').trim().replace(/\/+$/, '');
   if (!trimmed) return '/api';
@@ -11,11 +14,19 @@ export function getApiBase() {
   }
   if (typeof document !== 'undefined') {
     const meta = document.querySelector('meta[name="kometa-api-base"]');
-    if (meta && meta.getAttribute('content')) {
-      return normalizeApiBase(meta.getAttribute('content'));
+    const metaContent = meta ? (meta.getAttribute('content') || '').trim() : '';
+    if (metaContent && metaContent !== '/api') {
+      return normalizeApiBase(metaContent);
     }
   }
-  return '/api';
+  const host =
+    typeof window !== 'undefined' && window.location && window.location.hostname
+      ? String(window.location.hostname).toLowerCase()
+      : '';
+  if (LOCAL_HOSTNAMES.has(host)) {
+    return '/api';
+  }
+  return PRODUCTION_API_BASE;
 }
 
 export function getBackendOrigin() {

@@ -28,7 +28,7 @@ QR_HMAC_SECRET = os.environ.get("QR_HMAC_SECRET") or secrets.token_urlsafe(32)
 
 DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 
-FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://kometa-nine.vercel.app").strip().rstrip("/")
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://kometa.DOMAIN-UTAMA").strip().rstrip("/")
 BACKEND_URL = os.environ.get("BACKEND_URL", "").strip().rstrip("/")
 
 ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
@@ -234,4 +234,49 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         "LOCATION": "kometa-ratelimit-cache",
     }
+}
+
+# === Structured Application & Security Logging ===
+LOG_DIR = Path(os.environ.get("LOG_DIR") or (BASE_DIR / "logs"))
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "[{asctime}] {levelname} {name} ({process:d}): {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+        "file": {
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": str(LOG_DIR / "kometa.log"),
+            "maxBytes": 5 * 1024 * 1024,
+            "backupCount": 5,
+            "encoding": "utf-8",
+            "formatter": "verbose",
+        },
+    },
+    "root": {
+        "handlers": ["console", "file"],
+        "level": os.environ.get("LOG_LEVEL", "INFO"),
+    },
+    "loggers": {
+        "django": {
+            "handlers": ["console", "file"],
+            "level": os.environ.get("DJANGO_LOG_LEVEL", "INFO"),
+            "propagate": False,
+        },
+        "kometa": {
+            "handlers": ["console", "file"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
 }

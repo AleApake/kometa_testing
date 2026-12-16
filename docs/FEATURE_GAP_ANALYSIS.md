@@ -39,7 +39,7 @@ Seluruh arsitektur referensi terbaik dari `AleApake/Kometa_Project` diaudit terh
 
 ### 2.3 Autentikasi & RBAC
 - First-Run Admin Bootstrap one-time (terkunci permanen setelah 1 Admin terdaftar, memakai `SELECT FOR UPDATE` / `BEGIN IMMEDIATE`).
-- **HttpOnly Cookie JWT** (`kometa_access`, `kometa_refresh`) + pencabutan JTI persisten di DB (`RevokedToken` / `kmt_revoked_token`), dengan `credentials: 'include'` pada `frontend/services/api.js` dan nol token di `localStorage`/`sessionStorage`.
+- **HttpOnly Cookie JWT** (`kometa_access`, `kometa_refresh`) + pencabutan JTI persisten di DB (`RevokedToken` / `kmt_revoked_token`), nol token pada JSON response body maupun `localStorage`/`sessionStorage`, proteksi `Origin`/`Referer` lintas-origin untuk permintaan tulis berbasis cookie, serta penanganan seragam untuk `401`/`403`/`502`/`503` pada `frontend/services/api.js`.
 - Pemisahan tegas hak akses:
   - `admin`: konfigurasi master data, alur, template, analitik, monitoring EmailLog & AuditLog (dilarang memutuskan approval surat — `403`).
   - `pejabat`: memutuskan tahap aktif miliknya saja, kalender, arsip terkait.
@@ -57,8 +57,8 @@ Seluruh arsitektur referensi terbaik dari `AleApake/Kometa_Project` diaudit terh
 | **A.4** Relasi surat pengganti (`supersedes`) + Proteksi double approval + Atomic transaction | `Belum lengkap` | `Sudah ada dan berfungsi` | `run_preview.py`, `approvals/services.py`, `frontend/assets/js/pages/letter-create.js` |
 | **B.1** Dua lapis QR (`ApprovalQRCode` berantai + `FinalVerification` HMAC-SHA256) | `Sudah ada dan berfungsi` | `Sudah ada dan berfungsi` | `approvals/services.py`, `approvals/views.py`, `run_preview.py` |
 | **B.2** Scan kamera, Upload gambar QR (`jsQR`), Input manual & Verifikasi publik | `Sudah ada dan berfungsi` | `Sudah ada dan berfungsi` | `frontend/verifikasi/index.html`, `frontend/assets/js/pages/verify.js` |
-| **C.1** Email Outbox, `EmailLog`, Idempotency key, Retry gagal, Audit status | `Sudah ada dan berfungsi` | `Sudah ada dan berfungsi` | `notifications/models.py`, `notifications/services.py`, `frontend/assets/js/pages/notifications.js` |
-| **C.2** Celery async dispatch + Fallback tahan gagal SMTP (tanpa rollback transaksi) | `Sudah ada dan berfungsi` | `Sudah ada dan berfungsi` | `notifications/tasks.py`, `test_kometa_e2e.py`, `run_preview.py` |
+| **C.1** Email Outbox, `EmailLog`, Idempotency key, Retry gagal, Audit status | `Sudah ada dan berfungsi` | `Sudah ada dan berfungsi` | `notifications/models.py`, `notifications/services.py`, `notifications/views.py` |
+| **C.2** Celery async dispatch + Fallback tahan gagal SMTP & broker (tanpa rollback transaksi) | `Sudah ada dan berfungsi` | `Sudah ada dan berfungsi` | `notifications/tasks.py`, `notifications/views.py`, `test_kometa_e2e.py`, `run_preview.py` |
 | **D.1** Dashboard Analytics Admin dari query DB aktual | `Sudah ada dan berfungsi` | `Sudah ada dan berfungsi` | `analytics/views.py`, `run_preview.py`, `frontend/assets/js/pages/dashboard.js` |
 | **D.2** Statistik Per Kategori Organisasi (`HIMA`, `BEM`, `UKM`, `Komunitas`), Filter Kategori, `rejectionRate`, & `totalRevisions` | `Belum ada` | `Sudah ada dan berfungsi` | `analytics/views.py`, `run_preview.py`, `frontend/assets/js/pages/dashboard.js` |
 | **D.3** Export PDF & Excel (`.xlsx`) termasuk metrik kategori | `Sudah ada dan berfungsi` | `Sudah ada dan berfungsi` | `analytics/views.py`, `run_preview.py`, `frontend/assets/js/pages/dashboard.js` |
@@ -68,12 +68,10 @@ Seluruh arsitektur referensi terbaik dari `AleApake/Kometa_Project` diaudit terh
 | **H.1** Kalender agenda tervalidasi & Master Fasilitas Kampus | `Sudah ada dan berfungsi` | `Sudah ada dan berfungsi` | `calendar/models.py`, `frontend/assets/js/pages/calendar.js`, `admin-orgs.js` |
 | **H.2** `FacilityBooking` status (`PENDING`/`APPROVED`/`REJECTED`), deteksi bentrok jadwal real-time & proteksi backend | `Belum lengkap` | `Sudah ada dan berfungsi` | `calendar/views.py`, `frontend/assets/js/pages/letter-create.js`, `calendar.js` |
 | **I.1** `AuditLog` global immutable (`GET /api/audit-logs/` + `405` write block), `ipAddress`, `status`, Halaman Audit Log Admin | `Belum lengkap` | `Sudah ada dan berfungsi` | `notifications/views.py`, `accounts/views.py`, `run_preview.py`, `audit-log.js` |
-| **J.1** API Docs (`/api/docs/`, `/api/schema/`), Production configs (Vercel + Cloudflare + XAMPP MariaDB) & Clean init SQL | `Sudah ada tetapi belum terintegrasi` | `Sudah ada dan berfungsi` | `config/urls.py`, `run_preview.py`, `database/mariadb/01_init.sql` |
+| **J.1** API Docs (`/api/docs/`, `/api/schema/`), Production configs (Vercel + Cloudflare Named Tunnel + Waitress Windows + XAMPP MariaDB) & Skrip PowerShell | `Sudah ada tetapi belum terintegrasi` | `Sudah ada dan berfungsi` | `config/urls.py`, `deployment/windows/*.ps1`, `docs/DEPLOYMENT_READINESS.md` |
 
 ---
 
-## 4. Ringkasan Status Pengujian & Verifikasi
+## 4. Ringkasan Status Pengujian & Kesiapan
 
-- **Python Build, Lint & Pure-Python Preview Suite**: `python3 backend/scripts/verify_build.py`, `python3 backend/scripts/lint_project.py`, serta `python3 -m unittest discover -s backend/tests -p "test_preview*.py" -v` memverifikasi 0 artefak TypeScript/React/Express, validitas AST Python & JS ES modules, HttpOnly cookie revocation, dan seluruh siklus korespondensi end-to-end.
-- **Backend Django Test Suite (`backend/tests/test_kometa_e2e.py`)**: Menguji `test_01` s.d. `test_05` terhadap Django ORM saat dijalankan di lingkungan Python dengan Django terpasang.
-- **Browser Verification (`playwright-cli`)**: Verifikasi langsung UI HTML5/CSS3/Vanilla JS pada `http://localhost:3000` (desktop `1440x900` & mobile `390x844`) mencakup bootstrap admin, master data, pengajuan surat + cek konflik fasilitas, persetujuan pejabat, verifikasi QR, kalender, notifikasi, pengaturan, audit log, dan analitik.
+Lihat rincian hasil pengujian aktual kontainer vs daftar uji target Windows/MariaDB pada [`docs/DEPLOYMENT_READINESS.md`](DEPLOYMENT_READINESS.md) dan perbandingan visual terhadap Prototype14 pada [`docs/PROTOTYPE14_FIDELITY_AUDIT.md`](PROTOTYPE14_FIDELITY_AUDIT.md).

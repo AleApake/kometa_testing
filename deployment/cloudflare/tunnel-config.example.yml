@@ -1,13 +1,14 @@
-# Konfigurasi Cloudflare Named Tunnel untuk Backend Django KOMETA
-# Salin ke ~/.cloudflared/config.yml (Linux/macOS) atau C:\Users\<USER>\.cloudflared\config.yml (Windows)
+# Konfigurasi Cloudflare Named Tunnel untuk Backend Django KOMETA (Windows)
+# Salin ke C:\Users\<WINDOWS_USER>\.cloudflared\config.yml (atau ~/.cloudflared/config.yml)
+# PENTING: Hanya port Waitress (127.0.0.1:8000) yang diekspos. Port MariaDB 3306 DILARANG masuk ingress.
 
 tunnel: REPLACE_WITH_TUNNEL_UUID
 credentials-file: REPLACE_WITH_PATH_TO_TUNNEL_UUID.json
 
 ingress:
-  - hostname: api-kometa.domain-anda.com
+  - hostname: api.kometa.DOMAIN-UTAMA
     service: http://127.0.0.1:8000
     originRequest:
-      httpHostHeader: api-kometa.domain-anda.com
+      httpHostHeader: api.kometa.DOMAIN-UTAMA
       noTLSVerify: false
   - service: http_status:404

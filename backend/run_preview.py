@@ -1871,8 +1871,18 @@ class KometaPreviewHandler(BaseHTTPRequestHandler):
         with self.db.lock:
             # ── Health & OpenAPI ────────────────────────────────────
             if path == "/api/health" and method == "GET":
-                self.db.conn.execute("SELECT 1").fetchone()
-                self._send_json(200, {"status": "ok", "database": True})
+                try:
+                    self.db.conn.execute("SELECT 1").fetchone()
+                    self._send_json(200, {"status": "ok", "database": True})
+                except Exception:
+                    self._send_json(
+                        503,
+                        {
+                            "status": "unhealthy",
+                            "database": False,
+                            "detail": "Layanan basis data sedang tidak tersedia.",
+                        },
+                    )
                 return
 
             if path in ("/api/openapi.json", "/api/schema") and method == "GET":

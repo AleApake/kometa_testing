@@ -42,23 +42,29 @@ class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
         )
         self.assertEqual(r_boot.status_code, 201, r_boot.content)
 
+        # Tokens must be delivered strictly in HttpOnly cookies, never in JSON body
+        self.assertNotIn("access", r_boot.data)
+        self.assertNotIn("refresh", r_boot.data)
+        self.assertIn("kometa_access", anon.cookies)
+        self.assertIn("kometa_refresh", anon.cookies)
+
         # Second attempt MUST be locked permanently
-        r_second = anon.post(
+        r_second = APIClient().post(
             "/api/auth/bootstrap-admin/",
             {"full_name": "Attacker Admin", "email": "evil@budiluhur.ac.id", "password": "Password99!"},
             format="json",
         )
         self.assertEqual(r_second.status_code, 403)
-
-        c = APIClient()
-        c.credentials(HTTP_AUTHORIZATION=f"Bearer {r_boot.data['access']}")
-        return c
+        return anon
 
     def _login(self, email: str, password: str) -> APIClient:
         c = APIClient()
         res = c.post("/api/auth/login/", {"email": email, "password": password}, format="json")
         self.assertEqual(res.status_code, 200, res.content)
-        c.credentials(HTTP_AUTHORIZATION=f"Bearer {res.data['access']}")
+        self.assertNotIn("access", res.data)
+        self.assertNotIn("refresh", res.data)
+        self.assertIn("kometa_access", c.cookies)
+        self.assertIn("kometa_refresh", c.cookies)
         return c
 
     def test_01_zero_seed_clean_state_and_bootstrap_lock(self):
@@ -600,19 +606,38 @@ class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
             format="json",
         )
         self.assertEqual(r_boot.status_code, 201)
+        self.assertNotIn("access", r_boot.data)
+        self.assertNotIn("refresh", r_boot.data)
         self.assertIn("kometa_access", c.cookies)
         self.assertIn("kometa_refresh", c.cookies)
         old_refresh = c.cookies["kometa_refresh"].value
+
+        # Bootstrap status reports authenticated=True when valid cookie is attached
+        r_st = c.get("/api/auth/bootstrap-status/")
+        self.assertEqual(r_st.status_code, 200)
+        self.assertTrue(r_st.data["authenticated"])
 
         # Cookie authentication works without Authorization header
         r_me = c.get("/api/auth/me/")
         self.assertEqual(r_me.status_code, 200)
         self.assertEqual(r_me.data["email"], "cookie@budiluhur.ac.id")
 
+        # Cross-origin cookie write from untrusted Origin must be blocked (403)
+        r_csrf_block = c.post(
+            "/api/auth/me/preferences/",
+            {"theme": "dark"},
+            format="json",
+            HTTP_ORIGIN="https://evil.example.com",
+        )
+        self.assertEqual(r_csrf_block.status_code, 403)
+
         # Refresh rotates token and revokes old refresh JTI
         r_ref = c.post("/api/auth/refresh/", {}, format="json")
         self.assertEqual(r_ref.status_code, 200)
+        self.assertNotIn("access", r_ref.data)
+        self.assertNotIn("refresh", r_ref.data)
         self.assertNotEqual(c.cookies["kometa_refresh"].value, old_refresh)
+        captured_access = c.cookies["kometa_access"].value
 
         # Replay of old refresh token MUST fail with 401
         replay = APIClient()
@@ -626,7 +651,7 @@ class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
 
         # Replaying captured access token after logout MUST fail
         bearer_replay = APIClient()
-        bearer_replay.credentials(HTTP_AUTHORIZATION=f"Bearer {r_ref.data['access']}")
+        bearer_replay.credentials(HTTP_AUTHORIZATION=f"Bearer {captured_access}")
         self.assertEqual(bearer_replay.get("/api/auth/me/").status_code, 401)
 
 

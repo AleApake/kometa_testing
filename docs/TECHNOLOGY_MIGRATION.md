@@ -50,13 +50,16 @@ Root `/package.json` kini tidak memiliki dependensi React/TypeScript/Vite/Expres
    - Django model `RevokedToken` (tabel `kmt_revoked_token`, migrasi `accounts/migrations/0004_revokedtoken.py`) dan tabel `revoked_tokens` pada preview runtime menyimpan JTI yang diblacklist.
    - `POST /api/auth/logout/` mencabut JTI access & refresh secara persisten ke database dan menghapus cookie.
    - `POST /api/auth/refresh/` merotasi pasangan cookie baru dan mencabut JTI refresh lama (mencegah replay token bekas).
-   - `CookieJWTAuthentication` di Django serta autentikator preview server menolak token yang JTI-nya sudah dicabut (`401 Unauthorized`).
+   - `CookieJWTAuthentication` di Django menolak token yang JTI-nya dicabut (`401 Unauthorized`) serta memvalidasi `Origin` / `Referer` / `Sec-Fetch-Site` untuk permintaan tulis lintas-origin berbasis cookie.
+   - Endpoint `/api/auth/bootstrap-admin/`, `/api/auth/login/`, dan `/api/auth/refresh/` tidak lagi mengembalikan string token mentah pada JSON response body; token hanya berada pada cookie `HttpOnly`.
 
 ---
 
-## 4. Konfigurasi Runtime API Origin (Vercel <-> Cloudflare Tunnel)
+## 4. Konfigurasi Runtime API Origin (Vercel <-> Cloudflare Named Tunnel)
 
-Tanpa Vite (`VITE_API_BASE_URL`), origin backend Django pada build statis dikonfigurasi melalui:
-- Tag `<meta name="kometa-api-base" content="https://api-kometa.domain-anda.com/api" />` pada file HTML, atau
-- Variabel global `window.KOMETA_CONFIG = { apiBase: "https://api-kometa.domain-anda.com/api" }`.
-Default pada pengembangan lokal/preview adalah `/api` (same-origin).
+Satu sumber konfigurasi global API ditempatkan pada `frontend/assets/js/core/kometa-config.js` dan `frontend/assets/js/core/config.js`:
+- **Lokal (`localhost`, `127.0.0.1`, `[::1]`)**: otomatis mengarah ke `/api` (same-origin).
+- **Produksi (`https://kometa.DOMAIN-UTAMA` / Vercel)**: otomatis mengarah ke `https://api.kometa.DOMAIN-UTAMA/api`.
+- **Override Opsional**: melalui `window.KOMETA_CONFIG = { apiBase: "..." }` atau `<meta name="kometa-api-base" content="https://..." />` pada HTML.
+
+Skrip operasional server Windows (Waitress + Celery + Cloudflare Named Tunnel + Backup/Restore MariaDB) tersedia di `deployment/windows/`.

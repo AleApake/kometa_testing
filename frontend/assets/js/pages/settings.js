@@ -1,5 +1,5 @@
 import { api } from '../../../services/api.js';
-import { getApiBase, resolveMediaSrc } from '../core/config.js';
+import { resolveMediaSrc } from '../core/config.js';
 import { iconSvg } from '../core/icons.js';
 import { initAuthenticatedPage } from '../core/shell.js';
 import { escapeHtml } from '../core/workflow.js';
@@ -26,7 +26,8 @@ initAuthenticatedPage({
     let orgAddress = userOrg?.address || '';
     let orgPhone = userOrg?.phone || '';
 
-    const logoPreviewSrc = userOrg?.logo_url ? resolveMediaSrc(userOrg.logo_url, getApiBase()) : '';
+    const rawLogo = userOrg?.logoUrl || userOrg?.logo_url || '';
+    const logoPreviewSrc = rawLogo ? resolveMediaSrc(rawLogo) : '';
 
     mount.innerHTML = `
       <div class="grid g2">
