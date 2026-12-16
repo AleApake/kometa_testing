@@ -1,0 +1,1252 @@
+# MASTER PROMPT — FULL-STACK DEVELOPMENT KOMETA
+## Sistem Korespondensi dan Persetujuan Organisasi Kemahasiswaan Universitas Budi Luhur
+
+### 1. PERAN DAN TANGGUNG JAWAB
+
+Bertindak sebagai Senior Software Architect, Senior Full-Stack Developer, Database Engineer, DevOps Engineer, Security Engineer, dan QA Engineer.
+
+Anda bertanggung jawab membangun aplikasi KOMETA dari prototype HTML yang saya berikan menjadi aplikasi web full-stack yang benar-benar berfungsi, memiliki database relasional, dapat digunakan secara bersamaan oleh banyak pengguna dari perangkat berbeda, dan siap menjalani testing serta deployment.
+
+Jangan hanya memberikan tutorial, contoh kode, pseudocode, rancangan, atau potongan implementasi.
+
+HASIL AKHIR WAJIB BERUPA SATU PAKET ZIP PROYEK YANG BERISI SOURCE CODE LENGKAP, DATABASE SCHEMA, MIGRATION, KONFIGURASI ENVIRONMENT, TESTING, DAN DOKUMENTASI DEPLOYMENT.
+
+Jangan mengklaim aplikasi sudah siap production apabila masih ada fitur yang menggunakan simulasi, data statis, dummy transaction, atau fungsi yang belum diimplementasikan.
+
+---
+
+# 2. FILE REFERENSI WAJIB
+
+Saya akan memberikan file berikut:
+
+1. KOMETA Prototype14.html
+   - Menjadi sumber utama tampilan UI/UX, navigasi, fitur, interaksi, dan alur bisnis.
+   - Pertahankan seluruh tampilan dan fitur yang sudah tersedia.
+
+2. Buku Panduan Korespondensi & Birokrasi KBOM 2025.pdf
+   - Menjadi acuan resmi format lembar pengesahan, kategori organisasi, dan mekanisme birokrasi.
+
+3. Bedah Fitur KOMETA.pdf (jika disertakan)
+   - Menjadi referensi inventarisasi fitur utama, pendukung, dan testing mode.
+
+4. Database atau source code tambahan (jika disertakan).
+   - Analisis dan gunakan apabila relevan.
+
+WAJIB membaca seluruh file referensi sebelum memulai implementasi.
+
+Jangan menebak alur bisnis, nama pejabat, jabatan, hubungan antarorganisasi, struktur persetujuan, maupun format dokumen.
+
+Jika terdapat perbedaan antara prototype dan buku panduan:
+- Prototype menjadi acuan utama untuk mempertahankan tampilan dan interaksi aplikasi.
+- Buku Panduan KBOM menjadi acuan untuk ketentuan birokrasi dan lembar pengesahan.
+- Ketentuan tambahan dalam prompt ini menjadi acuan untuk fitur email, QR Code, infrastruktur, dan integrasi backend.
+
+Jangan mengarang informasi yang tidak tersedia.
+
+---
+
+# 3. TEKNOLOGI YANG WAJIB DIGUNAKAN
+
+## Frontend
+- React.js
+- Vite
+- JavaScript atau TypeScript
+- Tailwind CSS atau CSS yang mempertahankan desain prototype.
+- React Router
+- Axios atau Fetch API.
+- Chart.js atau Recharts untuk statistik.
+- Library pendukung untuk PDF preview dan QR rendering.
+
+Deployment:
+Vercel.
+
+Frontend harus berkomunikasi dengan Django melalui REST API.
+
+## Backend
+- Python
+- Django
+- Django REST Framework
+- Django ORM
+- JWT Authentication
+- Django CORS Headers
+- Celery dan Redis untuk background tasks apabila diperlukan.
+- Email service melalui SMTP atau provider email yang dapat dikonfigurasi.
+- PDF generation.
+- QR Code generation.
+- Audit logging.
+
+Deployment:
+Render Web Service.
+
+## Database
+
+Database development:
+- MariaDB 10.11.
+- Database berjalan pada perangkat utama/development machine.
+- Dapat diakses Django secara lokal.
+
+Database production:
+- Oracle Database pada Oracle Cloud Infrastructure.
+- Gunakan driver Django Oracle yang kompatibel.
+- Sediakan konfigurasi koneksi Oracle, termasuk wallet/SSL jika diwajibkan oleh layanan Oracle yang digunakan.
+
+WAJIB:
+- Gunakan Django ORM.
+- Jangan membuat ketergantungan aplikasi pada query SQL khusus satu DBMS apabila tidak diperlukan.
+- Buat migration yang kompatibel dengan kedua database.
+- Pastikan primary key, foreign key, unique constraint, index, transaction, dan relasi berfungsi.
+- Sediakan prosedur migrasi database dari MariaDB ke Oracle.
+- Jangan menjalankan MariaDB dan Oracle sebagai database production yang berbeda-beda untuk pengguna yang sama.
+- Pilih database berdasarkan environment.
+
+Environment:
+- development = MariaDB.
+- production = Oracle.
+
+Gunakan environment variables untuk seluruh kredensial dan koneksi.
+
+---
+
+# 4. ATURAN UTAMA: PERTAHANKAN PROTOTYPE
+
+Jadikan KOMETA Prototype14.html sebagai baseline.
+
+Jangan melakukan redesign total.
+
+Jangan mengurangi, mengganti, menghilangkan, atau menyederhanakan tampilan dan fitur yang telah ada.
+
+Pertahankan:
+- Layout.
+- Sidebar.
+- Navigasi.
+- Header.
+- Dashboard.
+- Warna.
+- Tipografi.
+- Komponen.
+- Modal.
+- Dropdown.
+- Filter.
+- Search.
+- Tabel.
+- Kartu statistik.
+- Grafik.
+- Kalender.
+- Wizard pembuatan surat.
+- Preview dokumen.
+- Lembar pengesahan.
+- Halaman detail surat.
+- Halaman arsip.
+- Pengaturan.
+- Tampilan setiap role.
+- Responsivitas desktop, tablet, dan mobile.
+
+Semua fitur harus memiliki fungsi nyata dan terhubung ke backend.
+
+Pengecualian satu-satunya adalah fitur testing mode/demo mode.
+
+Hapus:
+- Mode demo.
+- Data simulasi.
+- Akun demo.
+- Switch account untuk simulasi.
+- Reset data demo.
+- Simulasi notifikasi email.
+- Simulasi keputusan persetujuan.
+- Testing mode.
+- Komponen yang hanya digunakan untuk demonstrasi.
+
+Namun, jangan menghapus fungsi bisnis yang kebetulan sebelumnya digunakan untuk testing.
+
+Contoh:
+- Preview surat tetap ada.
+- Unduh surat tetap ada.
+- Simpan draft tetap ada.
+- Riwayat tetap ada.
+- Workflow persetujuan tetap ada.
+- QR Code tetap ada.
+- Dashboard statistik tetap ada.
+
+Jangan mengganti fungsi nyata dengan alert atau toast yang sekadar menyatakan berhasil tanpa transaksi backend.
+
+---
+
+# 5. PEMBAGIAN ROLE DAN HAK AKSES
+
+Implementasikan Role-Based Access Control (RBAC) menggunakan autentikasi Django.
+
+Role utama:
+
+## A. ADMIN
+
+Fitur:
+1. Dashboard Analitik.
+2. Pengguna.
+3. Unit Kampus.
+4. KBOM.
+5. Template Surat.
+6. Alur Persetujuan.
+7. Arsip.
+8. Pengaturan.
+
+Ketentuan:
+- Admin dapat mengelola akun pengguna.
+- Admin dapat mengaktifkan dan menonaktifkan akun.
+- Admin dapat mengelola unit kampus dan pejabat.
+- Admin dapat mengelola organisasi KBOM.
+- Admin dapat mengelola template surat.
+- Admin dapat mengelola konfigurasi workflow.
+- Admin dapat melihat arsip sesuai kewenangannya.
+- Admin dapat mengunduh laporan analitik.
+- Admin tidak boleh memanipulasi keputusan persetujuan yang sudah diberikan pejabat.
+
+## B. PEJABAT KAMPUS
+
+Fitur:
+1. Dashboard.
+2. Antrean Persetujuan.
+3. Arsip.
+4. Kalender.
+5. Pengaturan.
+
+Ketentuan:
+- Hanya dapat melihat surat yang menjadi kewenangannya.
+- Hanya dapat memberikan keputusan pada tahapan yang sedang menunggu pejabat tersebut.
+- Dapat menyetujui surat.
+- Dapat menolak surat.
+- Dapat meminta revisi.
+- Wajib memberikan alasan ketika menolak atau meminta revisi.
+- Dapat melihat histori persetujuan.
+- Dapat melihat dokumen dan lampiran.
+- Dapat mengunduh surat.
+- Dapat melihat statistik personal berdasarkan aktivitasnya.
+
+## C. KBOM
+
+Fitur:
+1. Dashboard.
+2. Antrean Surat.
+3. Draft dan Revisi.
+4. Arsip.
+5. Kalender.
+6. Pengaturan.
+
+Ketentuan:
+- Hanya dapat mengelola organisasi yang menjadi kewenangannya.
+- Dapat membuat surat.
+- Dapat menyimpan draft.
+- Dapat mengubah draft.
+- Dapat mengajukan surat.
+- Dapat melihat status surat.
+- Dapat melakukan revisi.
+- Dapat mengajukan ulang surat yang direvisi.
+- Dapat melihat arsip.
+- Dapat mengunduh dokumen dan laporan sesuai kewenangan.
+- Dapat melihat histori keputusan pejabat.
+
+Jangan hanya menyembunyikan menu berdasarkan role.
+
+Validasi hak akses wajib dilakukan pada backend setiap endpoint.
+
+---
+
+# 6. WORKFLOW PERSETUJUAN SURAT
+
+Ini merupakan bagian paling kritis.
+
+Jangan membuat satu alur persetujuan generik untuk semua organisasi.
+
+Workflow harus dinamis berdasarkan:
+- Kategori organisasi.
+- Organisasi.
+- Jenis surat.
+- Template surat.
+- Konfigurasi pejabat.
+- Urutan tahapan.
+- Penanda persetujuan.
+- Mode persetujuan berurutan atau paralel apabila dikonfigurasikan.
+
+Kategori organisasi:
+1. Himpunan.
+2. BEM Fakultas.
+3. UKM.
+4. Komunitas.
+
+Ikuti susunan lembar pengesahan pada Buku Panduan KBOM 2025.
+
+Jangan mengarang urutan pejabat.
+
+Admin harus dapat:
+- Menambahkan tahap persetujuan.
+- Menghapus tahap.
+- Memindahkan urutan tahap.
+- Memilih pejabat.
+- Mengatur persetujuan paralel atau berurutan jika didukung prototype.
+- Menyimpan konfigurasi workflow.
+- Mengaktifkan atau menonaktifkan workflow.
+
+Satu surat harus memiliki snapshot workflow ketika diajukan.
+
+Perubahan konfigurasi workflow oleh admin tidak boleh mengubah alur surat yang sedang diproses atau surat historis.
+
+Setiap tahapan harus memiliki:
+- Identitas surat.
+- Pejabat yang bertanggung jawab.
+- Urutan.
+- Status.
+- Waktu mulai menunggu.
+- Waktu keputusan.
+- Catatan.
+- Bukti keputusan.
+
+Status surat minimal:
+- Draft.
+- Diajukan.
+- Menunggu Persetujuan.
+- Dalam Proses.
+- Revisi.
+- Ditolak.
+- Disetujui.
+- Selesai.
+
+Gunakan status internal yang konsisten dan mapping yang tepat ke tampilan prototype.
+
+Ketentuan transisi:
+
+SETUJU:
+Jika pejabat menyetujui surat, sistem menandai tahapan tersebut selesai dan mengaktifkan tahap berikutnya.
+
+Jika masih ada pejabat yang harus menyetujui:
+- Surat tetap dalam proses.
+- Surat berpindah ke antrean pejabat berikutnya.
+- Sistem mengirim email kepada pejabat berikutnya hanya setelah tahapnya benar-benar aktif.
+
+Jika seluruh pejabat menyetujui:
+- Status surat menjadi Disetujui/Selesai.
+- Generate QR Code pengesahan.
+- Generate dokumen final.
+- Simpan ke arsip.
+- Kirim email hasil kepada sekretaris organisasi.
+
+REVISI:
+- Surat dikembalikan kepada KBOM.
+- Simpan catatan revisi.
+- Simpan identitas pejabat yang meminta revisi.
+- Simpan tanggal dan waktu.
+- Surat dapat diperbaiki dan diajukan ulang.
+- Histori keputusan sebelumnya tetap tersimpan.
+- Email pemberitahuan dikirim kepada sekretaris.
+
+TOLAK:
+- Surat berstatus Ditolak.
+- Wajib memberikan alasan.
+- Surat tidak boleh melanjutkan workflow.
+- Surat tidak boleh dianggap disetujui.
+- QR Code pengesahan tidak boleh diterbitkan.
+- Sekretaris wajib menerima email alasan penolakan.
+- Surat yang ditolak harus dibuat sebagai pengajuan baru ketika ingin diajukan kembali.
+- Jangan mengubah surat yang ditolak menjadi surat revisi biasa.
+- Riwayat surat sebelumnya harus tetap tersedia.
+
+Gunakan database transaction untuk menjaga konsistensi ketika pejabat mengambil keputusan.
+
+Cegah:
+- Double approval.
+- Double rejection.
+- Keputusan oleh pejabat yang bukan penanggung jawab.
+- Keputusan pada tahap yang belum aktif.
+- Perubahan keputusan setelah keputusan final.
+- Pengajuan ulang yang membuat histori lama hilang.
+
+---
+
+# 7. FITUR EMAIL OTOMATIS
+
+Email wajib benar-benar dikirim menggunakan email service.
+
+Jangan menggunakan mailto, membuka Gmail, atau simulasi pengiriman email.
+
+## A. Email kepada Pejabat Kampus
+
+Ketika surat diajukan, jangan langsung mengirim email kepada seluruh pejabat.
+
+Aturan wajib:
+
+EMAIL HANYA DIKIRIM KEPADA PEJABAT YANG SEDANG MENDAPAT GILIRAN PERSETUJUAN.
+
+Contoh:
+1. Surat diajukan.
+2. Tahap pertama menunggu Pejabat A.
+3. Email dikirim kepada Pejabat A.
+4. Pejabat A menyetujui.
+5. Tahap kedua diaktifkan.
+6. Email baru dikirim kepada Pejabat B.
+7. Pejabat B menyetujui.
+8. Tahap ketiga diaktifkan.
+9. Email baru dikirim kepada Pejabat C.
+
+Pejabat B dan C tidak boleh menerima email sebelum tahapan mereka aktif.
+
+Untuk workflow paralel, email hanya dikirim kepada semua pejabat yang berada dalam tahap paralel yang sudah aktif.
+
+Isi email:
+- Identitas organisasi.
+- Nomor surat.
+- Jenis surat.
+- Perihal.
+- Nama pengaju.
+- Tanggal pengajuan.
+- Status menunggu persetujuan.
+- Link menuju halaman review surat.
+
+Link harus:
+- Mengarah ke domain frontend Vercel.
+- Menggunakan URL detail/review surat.
+- Mengidentifikasi surat secara aman.
+- Memerlukan login.
+- Memvalidasi role dan hak akses.
+- Tidak memberikan hak persetujuan hanya karena seseorang memiliki link.
+
+Jika pengguna belum login, arahkan ke login dan setelah autentikasi berhasil kembalikan ke halaman review surat.
+
+## B. Email kepada Sekretaris KBOM
+
+Sekretaris harus menerima email ketika:
+
+1. Surat selesai disetujui seluruh pejabat.
+2. Surat ditolak.
+3. Surat diminta revisi.
+
+Email harus dikirim ke alamat email sekretaris yang terhubung dengan organisasi dan pengajuan terkait.
+
+Untuk hasil persetujuan:
+- Nomor surat.
+- Perihal.
+- Organisasi.
+- Status: Disetujui seluruh pejabat kampus.
+- Waktu penyelesaian.
+- Link dokumen final.
+- Link detail surat.
+
+Untuk penolakan:
+- Status: Ditolak.
+- Nama pejabat.
+- Jabatan.
+- Alasan penolakan.
+- Tanggal keputusan.
+- Instruksi bahwa pengajuan harus dibuat ulang.
+- Link detail surat.
+
+Untuk revisi:
+- Status: Perlu Revisi.
+- Nama pejabat.
+- Jabatan.
+- Catatan revisi.
+- Tanggal keputusan.
+- Link menuju halaman revisi.
+
+## C. Keamanan dan reliabilitas email
+
+- SMTP credentials menggunakan environment variables.
+- Jangan menyimpan password email di source code.
+- Gunakan background task untuk email.
+- Email tidak boleh dikirim dua kali untuk satu event yang sama.
+- Buat notification/email log.
+- Simpan status pending, sent, failed.
+- Sediakan retry untuk kegagalan.
+- Kegagalan email tidak boleh membatalkan transaksi persetujuan yang sudah tersimpan.
+- Gunakan idempotency key atau mekanisme outbox untuk mencegah duplikasi email.
+
+---
+
+# 8. SISTEM QR CODE PENGESAHAN
+
+Ini merupakan ketentuan khusus dan wajib diterapkan.
+
+Jangan menggunakan satu QR Code statis untuk semua surat.
+
+Setiap surat memiliki QR Code yang unik.
+
+Selain QR Code verifikasi akhir, SETIAP PEJABAT YANG BERWENANG DAN TELAH MENYETUJUI HARUS MEMILIKI QR CODE TERSENDIRI PADA LEMBAR PENGESAHAN.
+
+Jumlah QR Code pengesahan = jumlah pejabat yang berwenang dalam workflow yang berhasil menyetujui surat.
+
+Contoh:
+Jika terdapat 5 pejabat yang harus menyetujui:
+- Pejabat A menyetujui = QR A dibuat.
+- Pejabat B menyetujui = QR B dibuat.
+- Pejabat C menyetujui = QR C dibuat.
+- Pejabat D menyetujui = QR D dibuat.
+- Pejabat E menyetujui = QR E dibuat.
+
+Total QR pada lembar pengesahan adalah 5.
+
+Setiap QR harus berbeda dan memiliki identitas persetujuan masing-masing.
+
+Data yang harus tercantum atau dapat diverifikasi dari setiap QR:
+1. ID persetujuan unik.
+2. Nomor surat.
+3. Nama pejabat.
+4. Jabatan pejabat.
+5. Waktu persetujuan (tanggal dan jam).
+6. Urutan persetujuan.
+7. Disetujui setelah siapa.
+8. Identitas surat.
+9. Status persetujuan.
+
+Field "Disetujui setelah siapa" harus diambil berdasarkan urutan workflow yang sebenarnya, bukan berdasarkan urutan nama secara alfabetis.
+
+Untuk persetujuan pertama, gunakan keterangan bahwa tidak ada pejabat pendahulu atau tahap pertama sesuai konteks alur.
+
+## QR Code Final
+
+Setelah seluruh tahapan selesai disetujui:
+- Generate QR Code verifikasi akhir.
+- QR harus memiliki token unik dan tidak mudah ditebak.
+- QR harus dapat dipindai menggunakan kamera perangkat lain.
+- QR membuka halaman verifikasi publik yang hanya menampilkan informasi yang memang boleh diketahui publik.
+- Verifikasi harus dilakukan terhadap data persetujuan yang tersimpan di database.
+- QR tidak boleh sekadar berisi teks yang dapat dimanipulasi.
+
+Gunakan token acak yang aman atau mekanisme tanda tangan digital berbasis kriptografi.
+
+Jangan menempatkan password, secret key, atau informasi sensitif pada QR Code.
+
+Halaman verifikasi harus menampilkan:
+- Status keaslian surat.
+- Nomor surat.
+- Perihal.
+- Nama organisasi.
+- Tanggal surat.
+- Status persetujuan.
+- Daftar pejabat yang telah menyetujui.
+- Jabatan.
+- Tanggal dan jam persetujuan.
+- Urutan persetujuan.
+
+Jika surat ditolak, belum selesai, atau token tidak valid:
+- QR final tidak boleh dinyatakan valid.
+- Jangan menampilkan status telah disetujui.
+
+Jika terdapat perubahan atau pembatalan yang sah setelah penerbitan, status verifikasi harus mencerminkan kondisi aktual tanpa menghapus audit historis.
+
+## Penempatan QR
+
+QR persetujuan masing-masing pejabat harus ditempatkan pada posisi tanda tangan pejabat yang bersangkutan di lembar pengesahan.
+
+Pertahankan layout sesuai kategori:
+- Himpunan.
+- BEM Fakultas.
+- UKM.
+- Komunitas.
+
+Jangan membuat semua lembar pengesahan menjadi satu layout generik.
+
+Dokumen akhir harus dapat diunduh dalam format PDF.
+
+---
+
+# 9. FITUR PEMBUATAN DAN PENGELOLAAN SURAT
+
+Pertahankan wizard sesuai prototype.
+
+Minimal mencakup:
+- Pemilihan kategori organisasi.
+- Pemilihan jenis surat.
+- Pemilihan template.
+- Pengisian data.
+- Pengisian perihal.
+- Pengisian tujuan.
+- Pengisian isi surat.
+- Pengisian hari/tanggal.
+- Pengisian waktu.
+- Pengisian tempat.
+- Pengisian PIC.
+- Nama PIC.
+- NIM PIC.
+- Nomor telepon PIC.
+- Data tambahan.
+- Lampiran.
+- Preview.
+- Penyimpanan draft.
+- Pengajuan.
+
+Pastikan field bersifat dinamis sesuai template.
+
+Admin dapat mengelola field template sebagaimana tersedia dalam prototype.
+
+Nomor surat harus dihasilkan secara otomatis menggunakan konfigurasi penomoran yang sesuai.
+
+Cegah nomor surat duplikat menggunakan database constraint dan transaksi.
+
+Dokumen harus dapat:
+- Dipreview.
+- Diunduh.
+- Dicetak.
+- Disimpan.
+- Dibuka kembali dari arsip.
+
+Lampiran harus tersimpan pada persistent object storage.
+
+Jangan mengandalkan localStorage sebagai penyimpanan utama transaksi.
+
+---
+
+# 10. DASHBOARD DAN STATISTIK
+
+Pertahankan seluruh dashboard dan grafik dari prototype.
+
+Namun, seluruh angka dan grafik harus berasal dari database nyata.
+
+## Admin
+
+Dashboard analitik mencakup:
+- Total surat.
+- Tingkat keberhasilan.
+- Rata-rata waktu penyelesaian.
+- Surat sedang diproses.
+- Surat membutuhkan tindakan.
+- Tren pengajuan.
+- Tren penyelesaian.
+- Distribusi status.
+- Volume per jenis surat.
+- Kategori penolakan.
+- Bottleneck persetujuan.
+- Statistik organisasi.
+- Utilisasi fasilitas apabila tersedia dalam prototype.
+- Metrik kinerja persetujuan.
+
+## Pejabat Kampus
+
+Dashboard mencakup:
+- Surat diterima.
+- Perlu tindakan saya.
+- Rata-rata waktu respons.
+- Jumlah keputusan.
+- Tingkat persetujuan saya.
+- Hasil keputusan.
+- Jenis surat yang diterima.
+- Diterima vs diputuskan per bulan.
+- Keputusan dan alasan.
+- Kecepatan respons.
+- Pengirim dan fasilitas.
+- Umur antrean.
+- Surat tertua yang menunggu.
+
+## KBOM
+
+Dashboard mencakup statistik sesuai prototype, minimal:
+- Total surat.
+- Draft.
+- Menunggu persetujuan.
+- Dalam proses.
+- Revisi.
+- Ditolak.
+- Selesai.
+- Tren surat.
+- Distribusi status.
+- Aktivitas pengajuan.
+
+Semua statistik wajib:
+- Berdasarkan periode.
+- Berdasarkan organisasi jika relevan.
+- Mengikuti hak akses.
+- Dapat diperbarui dari database.
+- Menggunakan agregasi yang benar.
+- Tidak menggunakan angka hardcoded.
+
+## Download laporan
+
+Pertahankan fungsi download laporan.
+
+Format minimal:
+- PDF.
+- Excel (.xlsx).
+
+Laporan harus mengikuti filter periode dan cakupan yang dipilih.
+
+Laporan harus memuat:
+- Judul laporan.
+- Tanggal pembuatan.
+- Periode.
+- Cakupan.
+- Ringkasan KPI.
+- Tabel statistik.
+- Grafik jika relevan.
+- Informasi sumber data.
+
+---
+
+# 11. DATABASE DESIGN
+
+Buat ERD dan implementasikan database relasional menggunakan Django ORM.
+
+Rancang tabel secara terstruktur dan hindari duplikasi data.
+
+Minimal pertimbangkan entitas berikut:
+
+1. User.
+2. Role.
+3. Organization.
+4. OrganizationCategory.
+5. OrganizationMember.
+6. CampusUnit.
+7. CampusOfficial.
+8. LetterTemplate.
+9. TemplateField.
+10. ApprovalWorkflow.
+11. ApprovalWorkflowStage.
+12. ApprovalWorkflowApprover.
+13. Letter.
+14. LetterContent.
+15. LetterAttachment.
+16. LetterNumberSequence.
+17. ApprovalInstance.
+18. ApprovalStep.
+19. ApprovalDecision.
+20. ApprovalQRCode.
+21. FinalVerification.
+22. Notification.
+23. EmailLog.
+24. AuditLog.
+25. CalendarEvent.
+26. Facility.
+27. FacilityBooking jika fitur peminjaman fasilitas tersedia dalam prototype.
+
+Relasi harus benar.
+
+Contoh:
+- Satu organisasi memiliki banyak anggota.
+- Satu organisasi memiliki banyak surat.
+- Satu template dapat digunakan banyak surat.
+- Satu workflow dapat memiliki banyak tahapan.
+- Satu surat memiliki satu snapshot workflow.
+- Satu surat memiliki banyak tahapan persetujuan.
+- Satu tahap dapat memiliki satu atau beberapa pejabat sesuai mode persetujuan.
+- Satu keputusan memiliki satu pejabat penanggung jawab.
+- Satu keputusan yang disetujui menghasilkan satu QR persetujuan.
+- Satu surat final memiliki satu QR verifikasi akhir.
+
+Tambahkan:
+- Foreign key.
+- Unique constraints.
+- Index.
+- Timestamp.
+- Soft delete apabila diperlukan.
+- Audit trail.
+- Validasi integritas.
+
+Jangan menghapus histori keputusan yang telah dilakukan.
+
+Sediakan ERD dalam format Mermaid dan dokumentasi relasi database.
+
+---
+
+# 12. KEAMANAN SISTEM
+
+Implementasikan:
+
+- Password hashing Django.
+- JWT access dan refresh token.
+- Token expiration.
+- Secure authentication.
+- Role-based authorization.
+- Object-level permission.
+- CORS whitelist.
+- CSRF protection sesuai mekanisme autentikasi.
+- Input validation.
+- File type validation.
+- File size validation.
+- Secure file upload.
+- Rate limiting untuk endpoint sensitif.
+- Proteksi IDOR.
+- Audit logging.
+- Environment variables.
+- HTTPS.
+- Secure cookie jika menggunakan cookie-based authentication.
+
+Jangan menyimpan:
+- Password dalam plaintext.
+- SMTP password dalam source code.
+- Oracle credentials dalam source code.
+- SECRET_KEY dalam repository.
+- Token sensitif di URL publik.
+
+Gunakan .env.example dengan placeholder.
+
+---
+
+# 13. STRUKTUR PROYEK
+
+Buat struktur terpisah dan profesional.
+
+Contoh:
+
+KOMETA/
+│
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   ├── components/
+│   ├── pages/
+│   ├── layouts/
+│   ├── services/
+│   ├── hooks/
+│   ├── contexts/
+│   ├── assets/
+│   ├── styles/
+│   ├── package.json
+│   ├── vite.config.js
+│   └── vercel.json
+│
+├── backend/
+│   ├── config/
+│   ├── apps/
+│   │   ├── accounts/
+│   │   ├── organizations/
+│   │   ├── officials/
+│   │   ├── letters/
+│   │   ├── templates/
+│   │   ├── workflows/
+│   │   ├── approvals/
+│   │   ├── notifications/
+│   │   ├── analytics/
+│   │   ├── archives/
+│   │   └── calendar/
+│   ├── media/
+│   ├── requirements.txt
+│   ├── manage.py
+│   ├── build.sh
+│   └── render.yaml
+│
+├── database/
+│   ├── erd/
+│   ├── migrations/
+│   ├── mariadb/
+│   ├── oracle/
+│   └── database_documentation.md
+│
+├── docs/
+│   ├── installation.md
+│   ├── deployment_vercel.md
+│   ├── deployment_render.md
+│   ├── deployment_oracle.md
+│   ├── api_documentation.md
+│   ├── workflow_documentation.md
+│   ├── email_documentation.md
+│   ├── qr_documentation.md
+│   ├── testing_documentation.md
+│   └── troubleshooting.md
+│
+├── .gitignore
+├── README.md
+└── KOMETA_DEPLOYMENT_CHECKLIST.md
+
+Anda boleh menyesuaikan struktur selama pemisahan frontend dan backend tetap jelas.
+
+Jangan memasukkan:
+- node_modules.
+- .venv.
+- File cache.
+- File temporary.
+- Credential asli.
+- File database production.
+- File sensitif.
+
+---
+
+# 14. DEPLOYMENT
+
+## A. Vercel
+
+Pastikan frontend dapat langsung dideploy.
+
+Sediakan:
+- package.json.
+- Build configuration.
+- vercel.json jika diperlukan.
+- SPA routing.
+- Environment variable untuk API URL.
+- Konfigurasi production.
+- Dokumentasi deployment.
+
+Frontend harus menggunakan URL backend Render melalui environment variable.
+
+Jangan hardcode localhost.
+
+## B. Render
+
+Pastikan Django dapat dijalankan pada Render.
+
+Sediakan:
+- requirements.txt.
+- build.sh.
+- render.yaml jika memungkinkan.
+- Gunicorn.
+- WhiteNoise untuk static assets yang relevan.
+- Database configuration.
+- CORS.
+- Environment variables.
+- Health check endpoint.
+- Konfigurasi background worker dan scheduler jika digunakan.
+
+Gunakan persistent storage eksternal untuk file surat dan lampiran.
+
+Jangan mengandalkan disk ephemeral Render untuk arsip permanen.
+
+## C. Oracle Cloud
+
+Sediakan dokumentasi lengkap:
+- Pembuatan database.
+- Konfigurasi koneksi.
+- Driver Oracle.
+- Wallet/SSL jika diperlukan.
+- Network access.
+- Firewall.
+- Database user.
+- Privilege.
+- Migration.
+- Backup.
+- Recovery.
+
+Jangan mengklaim Oracle sudah terhubung apabila belum dilakukan pengujian koneksi nyata.
+
+## D. Local development
+
+Sediakan:
+- Panduan instalasi MariaDB 10.11.
+- Pembuatan database.
+- Konfigurasi .env.
+- Instalasi dependency.
+- Migration.
+- Pembuatan superuser.
+- Menjalankan backend.
+- Menjalankan frontend.
+
+---
+
+# 15. API DOCUMENTATION
+
+Buat API REST yang terstruktur.
+
+Minimal:
+- Authentication.
+- Users.
+- Organizations.
+- Members.
+- Units.
+- Officials.
+- Templates.
+- Workflow.
+- Letters.
+- Drafts.
+- Submissions.
+- Approvals.
+- Revisions.
+- Rejections.
+- Archives.
+- Notifications.
+- Email.
+- QR verification.
+- Calendar.
+- Analytics.
+- Reports.
+- Settings.
+
+Gunakan:
+- HTTP methods yang sesuai.
+- Response status code yang benar.
+- Pagination.
+- Filtering.
+- Search.
+- Validation error.
+- Consistent response format.
+
+Buat dokumentasi Swagger/OpenAPI.
+
+---
+
+# 16. TESTING WAJIB
+
+Jangan berhenti setelah source code selesai dibuat.
+
+Lakukan pengujian nyata.
+
+## Backend
+- Unit testing.
+- Model testing.
+- API testing.
+- Authentication testing.
+- Permission testing.
+- Workflow testing.
+- Email testing.
+- QR testing.
+- PDF testing.
+- Database testing.
+
+## Frontend
+- Build testing.
+- Route testing.
+- API integration testing.
+- Role access testing.
+- Form validation testing.
+- Dashboard rendering testing.
+- Document preview testing.
+
+## End-to-end scenario
+
+WAJIB uji skenario:
+
+1. Admin membuat akun KBOM.
+2. Admin membuat akun pejabat.
+3. Admin membuat organisasi.
+4. Admin mengatur template.
+5. Admin mengatur workflow.
+6. KBOM login.
+7. KBOM membuat draft.
+8. KBOM mengunggah lampiran.
+9. KBOM mengajukan surat.
+10. Pejabat pertama menerima email.
+11. Pejabat kedua belum menerima email.
+12. Pejabat pertama menyetujui.
+13. QR persetujuan pertama terbuat.
+14. Pejabat kedua menerima email.
+15. Pejabat kedua menyetujui.
+16. QR persetujuan kedua terbuat.
+17. Proses berlanjut sampai seluruh pejabat menyetujui.
+18. QR final diterbitkan.
+19. Sekretaris menerima email final.
+20. Surat dapat diunduh.
+21. QR dapat dipindai dan diverifikasi.
+
+Uji juga:
+- Penolakan.
+- Revisi.
+- Pengajuan ulang.
+- Pejabat tidak berwenang.
+- Double approval.
+- Email gagal.
+- File upload gagal.
+- Token QR tidak valid.
+- Perubahan workflow setelah surat diajukan.
+- Dua pengguna melakukan transaksi secara bersamaan.
+- Database connection failure.
+
+Jangan menggunakan hasil testing yang dibuat-buat.
+
+Jika ada layanan eksternal yang belum tersedia, pisahkan integration test yang membutuhkan kredensial nyata dari test lokal menggunakan mock.
+
+Laporkan hasil setiap test secara jujur.
+
+---
+
+# 17. QUALITY CONTROL DAN ANTI-HALUSINASI
+
+Ini merupakan instruksi yang tidak boleh dilanggar.
+
+DILARANG:
+1. Membuat tombol yang tidak memiliki fungsi.
+2. Membuat dashboard dengan angka statis.
+3. Menggunakan data dummy untuk menggantikan data transaksi.
+4. Menggunakan localStorage sebagai database utama.
+5. Membuat workflow yang hanya berubah di tampilan.
+6. Mengirim email kepada pejabat yang belum mendapat giliran.
+7. Menghasilkan QR Code yang tidak terkait dengan database.
+8. Menghasilkan QR persetujuan untuk pejabat yang belum menyetujui.
+9. Membuat semua organisasi memiliki workflow yang sama tanpa dasar.
+10. Menghilangkan fitur prototype.
+11. Menghilangkan statistik dashboard.
+12. Menghilangkan fungsi download laporan.
+13. Membuat endpoint palsu.
+14. Menggunakan response hardcoded seolah berasal dari backend.
+15. Menggunakan credential palsu.
+16. Mengklaim deployment berhasil tanpa bukti.
+17. Mengklaim seluruh fitur berjalan tanpa testing.
+18. Mengganti database production menjadi SQLite.
+19. Menghapus data historis persetujuan.
+20. Menganggap aplikasi selesai hanya karena frontend berhasil dibuild.
+
+Jika ada fitur yang tidak dapat diimplementasikan:
+- Jelaskan penyebabnya.
+- Sebutkan komponen yang belum tersedia.
+- Jangan membuat implementasi palsu.
+- Dokumentasikan pekerjaan yang belum selesai.
+
+---
+
+# 18. PROSES PENGERJAAN
+
+Kerjakan secara bertahap:
+
+FASE 1 — ANALISIS
+- Baca seluruh prototype.
+- Identifikasi semua halaman.
+- Identifikasi semua komponen.
+- Identifikasi semua fitur.
+- Identifikasi seluruh role.
+- Identifikasi semua alur.
+- Identifikasi format lembar pengesahan.
+- Buat feature inventory.
+
+FASE 2 — SYSTEM DESIGN
+- Buat arsitektur.
+- Buat ERD.
+- Buat database schema.
+- Buat API contract.
+- Buat workflow diagram.
+- Buat email flow.
+- Buat QR verification flow.
+
+FASE 3 — BACKEND
+- Buat project Django.
+- Buat seluruh aplikasi.
+- Implementasikan database.
+- Implementasikan authentication.
+- Implementasikan RBAC.
+- Implementasikan workflow.
+- Implementasikan email.
+- Implementasikan QR.
+- Implementasikan PDF.
+- Implementasikan analytics.
+- Implementasikan reporting.
+
+FASE 4 — FRONTEND
+- Pecah prototype menjadi komponen React.
+- Pertahankan desain.
+- Implementasikan semua halaman.
+- Implementasikan seluruh interaksi.
+- Hubungkan seluruh fungsi dengan API.
+- Implementasikan autentikasi.
+- Implementasikan pembatasan role.
+
+FASE 5 — INTEGRATION
+- Integrasikan frontend dan backend.
+- Integrasikan database.
+- Integrasikan email.
+- Integrasikan file storage.
+- Integrasikan QR.
+- Integrasikan laporan.
+
+FASE 6 — TESTING
+- Jalankan seluruh test.
+- Perbaiki error.
+- Perbaiki warning kritis.
+- Uji semua role.
+- Uji workflow.
+- Uji transaksi database.
+- Uji tampilan terhadap prototype.
+
+FASE 7 — DEPLOYMENT PREPARATION
+- Konfigurasi Vercel.
+- Konfigurasi Render.
+- Konfigurasi Oracle.
+- Buat environment templates.
+- Buat dokumentasi.
+- Verifikasi build.
+
+FASE 8 — PACKAGING
+- Rapikan struktur.
+- Hapus file tidak diperlukan.
+- Buat ZIP final.
+- Periksa isi ZIP.
+- Pastikan source code lengkap.
+- Pastikan tidak ada dependency folder yang tidak diperlukan.
+
+Jangan melewati fase hanya untuk mempercepat pengerjaan.
+
+---
+
+# 19. OUTPUT AKHIR WAJIB
+
+Berikan satu file:
+
+KOMETA_FULLSTACK_DEPLOYMENT_READY.zip
+
+Isi ZIP harus mencakup:
+
+1. Frontend React.
+2. Backend Django.
+3. Database migrations.
+4. Database schema.
+5. ERD.
+6. API documentation.
+7. Email system.
+8. QR system.
+9. PDF generation.
+10. Analytics.
+11. Report download.
+12. Environment example.
+13. Vercel configuration.
+14. Render configuration.
+15. Oracle configuration guide.
+16. MariaDB local configuration guide.
+17. Automated tests.
+18. Deployment documentation.
+19. README.
+20. Deployment checklist.
+
+Setelah ZIP dibuat, berikan:
+
+- Link ZIP yang benar-benar tersedia.
+- Ringkasan isi proyek.
+- Struktur folder.
+- Teknologi yang digunakan.
+- Daftar fitur yang sudah diimplementasikan.
+- Daftar pengujian yang berhasil.
+- Daftar pengujian yang gagal.
+- Daftar konfigurasi eksternal yang masih membutuhkan kredensial.
+- Panduan deployment langkah demi langkah.
+
+---
+
+# 20. KRITERIA PENERIMAAN
+
+Paket hanya boleh dinyatakan siap untuk testing dan deployment apabila:
+
+[ ] Tampilan seluruh role sesuai prototype.
+[ ] Fitur utama prototype tetap tersedia.
+[ ] Fitur pendukung prototype tetap tersedia.
+[ ] Testing mode telah dihapus.
+[ ] Frontend terpisah dari backend.
+[ ] Backend menggunakan Django.
+[ ] Database development MariaDB 10.11.
+[ ] Database production Oracle.
+[ ] Django ORM dan migration tersedia.
+[ ] Semua role mempunyai hak akses yang benar.
+[ ] Semua transaksi tersimpan di database.
+[ ] Workflow berbeda sesuai konfigurasi organisasi.
+[ ] Email dikirim hanya ketika tahap pejabat aktif.
+[ ] Link email membuka halaman review yang aman.
+[ ] Setiap persetujuan menghasilkan QR unik.
+[ ] Jumlah QR sesuai jumlah pejabat yang menyetujui.
+[ ] QR final hanya terbit setelah seluruh tahapan disetujui.
+[ ] Penolakan tidak menghasilkan QR final.
+[ ] Revisi dapat diajukan kembali.
+[ ] Penolakan mengharuskan pengajuan baru.
+[ ] Email hasil diterima sekretaris.
+[ ] Arsip berfungsi.
+[ ] Dashboard menggunakan statistik database.
+[ ] Laporan PDF dapat diunduh.
+[ ] Laporan Excel dapat diunduh.
+[ ] Frontend berhasil build.
+[ ] Backend berhasil menjalankan test.
+[ ] Database migration berhasil pada environment yang tersedia.
+[ ] Dokumentasi deployment lengkap.
+[ ] ZIP dapat diekstrak dan dijalankan sesuai dokumentasi.
+
+Jika ada checklist yang belum terpenuhi, jangan menyatakan seluruh aplikasi telah selesai.
+
+PRIORITAS TERTINGGI:
+
+1. Kesetiaan terhadap prototype.
+2. Ketepatan alur birokrasi.
+3. Kebenaran transaksi database.
+4. Keamanan hak akses.
+5. Ketepatan workflow persetujuan.
+6. Ketepatan email otomatis.
+7. Validitas QR Code.
+8. Keakuratan statistik.
+9. Kesiapan deployment.
+10. Kelengkapan dokumentasi.
+
+Mulai dari membaca dan menganalisis seluruh file referensi. Setelah itu kerjakan pembangunan aplikasi secara menyeluruh dan hasilkan paket ZIP yang dapat saya unduh.

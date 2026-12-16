@@ -1,0 +1,330 @@
+erDiagram
+    Role ||--o{ User : "assigned_to"
+    OrganizationCategory ||--o{ Organization : "categorizes"
+    CampusUnit ||--o{ Organization : "faculty_unit"
+    CampusUnit ||--o{ CampusOfficial : "belongs_to"
+    User ||--o| CampusOfficial : "official_account"
+    Organization ||--o{ OrganizationMember : "has_members"
+    User ||--o| OrganizationMember : "linked_member"
+    Organization ||--o{ User : "kbom_users"
+    User ||--o{ UserOrganizationMembership : "multi_org_roles"
+    Organization ||--o{ UserOrganizationMembership : "org_memberships"
+    User ||--o{ Organization : "secretary_notifications"
+
+    LetterTemplate ||--o{ TemplateField : "defines_fields"
+    OrganizationCategory ||--o{ ApprovalWorkflow : "default_for"
+    Organization ||--o{ ApprovalWorkflow : "configures"
+    LetterTemplate ||--o{ ApprovalWorkflow : "overrides"
+    ApprovalWorkflow ||--o{ ApprovalWorkflowStage : "contains"
+    ApprovalWorkflowStage ||--o{ ApprovalWorkflowApprover : "assigns"
+    CampusOfficial ||--o{ ApprovalWorkflowApprover : "participates"
+
+    Organization ||--o{ Letter : "submits"
+    LetterTemplate ||--o{ Letter : "uses"
+    User ||--o{ Letter : "created_by"
+    CampusOfficial ||--o{ Letter : "tertuju_target"
+    Letter ||--o| Letter : "supersedes"
+    Letter ||--o| LetterContent : "body_and_data"
+    Letter ||--o{ LetterAttachment : "attaches"
+    Organization ||--o{ LetterNumberSequence : "sequences"
+
+    Letter ||--o| ApprovalInstance : "snapshots_flow"
+    ApprovalWorkflow ||--o{ ApprovalInstance : "source_template"
+    ApprovalInstance ||--o{ ApprovalStep : "stages"
+    ApprovalStep ||--o{ ApprovalDecision : "slots"
+    CampusOfficial ||--o{ ApprovalDecision : "official_signer"
+    User ||--o{ ApprovalDecision : "kbom_signer"
+    ApprovalDecision ||--o| ApprovalQRCode : "issues_qr"
+    Letter ||--o| FinalVerification : "final_qr"
+
+    User ||--o{ Notification : "receives"
+    Organization ||--o{ Notification : "org_inbox"
+    CampusOfficial ||--o{ Notification : "official_inbox"
+    Letter ||--o{ EmailLog : "email_audit"
+    Letter ||--o{ AuditLog : "letter_audit"
+    User ||--o{ AuditLog : "actor"
+
+    Facility ||--o{ FacilityBooking : "reserved_in"
+    Letter ||--o{ FacilityBooking : "books"
+    Organization ||--o{ FacilityBooking : "org_booking"
+    Letter ||--o| CalendarEvent : "publishes_to"
+    Organization ||--o{ CalendarEvent : "hosts"
+
+    Role {
+        bigint id PK
+        string code UK
+        string name
+    }
+    User {
+        bigint id PK
+        string email UK
+        string password_hash
+        string full_name
+        bigint role_id FK
+        string kbom_role
+        bigint org_id FK
+        bigint official_id FK
+        boolean is_active
+        datetime created_at
+    }
+    UserOrganizationMembership {
+        bigint id PK
+        bigint user_id FK
+        bigint org_id FK
+        string kbom_role
+        string position_title
+        boolean is_primary
+    }
+    OrganizationCategory {
+        bigint id PK
+        string code UK
+        string name
+    }
+    Organization {
+        bigint id PK
+        string slug UK
+        string name
+        string short_name
+        string code
+        string org_scope
+        string periode_kepengurusan
+        bigint secretary_user_id FK
+        bigint category_id FK
+        bigint faculty_unit_id FK
+        string email
+        string address
+        string phone
+        string logo_path
+        boolean is_active
+    }
+    OrganizationMember {
+        bigint id PK
+        bigint org_id FK
+        string full_name
+        string member_role
+        string nim
+        string phone
+        string email
+        bigint user_id FK
+    }
+    CampusUnit {
+        bigint id PK
+        string slug UK
+        string name
+        string code UK
+        string kind
+    }
+    CampusOfficial {
+        bigint id PK
+        string slug UK
+        string full_name
+        string title
+        bigint unit_id FK
+        string nip
+        string email
+        json authorities
+        boolean is_active
+    }
+    LetterTemplate {
+        bigint id PK
+        string slug UK
+        string name
+        string code
+        text description
+        text default_body
+        string target_summary
+        json allowed_categories
+        json layout_config
+        boolean is_active
+    }
+    TemplateField {
+        bigint id PK
+        bigint template_id FK
+        string kind
+        string label
+        string field_type
+        boolean is_required
+        text options_csv
+        int sort_order
+    }
+    ApprovalWorkflow {
+        bigint id PK
+        string name
+        bigint org_id FK
+        bigint category_id FK
+        bigint template_id FK
+        string bemu_override
+        json allowed_target_ids
+        boolean is_active
+    }
+    ApprovalWorkflowStage {
+        bigint id PK
+        bigint workflow_id FK
+        int stage_order
+        string phase
+        string mode
+    }
+    ApprovalWorkflowApprover {
+        bigint id PK
+        bigint stage_id FK
+        bigint official_id FK
+        int sort_order
+    }
+    Letter {
+        bigint id PK
+        string slug UK
+        string nomor UK
+        bigint org_id FK
+        bigint template_id FK
+        bigint created_by_id FK
+        bigint target_official_id FK
+        bigint ketupel_user_id FK
+        bigint supersedes_id FK
+        string subject
+        string status
+        string reject_category
+        string sekretaris_sig_code
+        datetime sekretaris_signed_at
+        datetime submitted_at
+        datetime completed_at
+        datetime updated_at
+    }
+    LetterContent {
+        bigint id PK
+        bigint letter_id FK
+        json form_data
+        text rendered_body
+        text extra_body
+    }
+    LetterAttachment {
+        bigint id PK
+        bigint letter_id FK
+        string title
+        string kind
+        string file_name
+        string file_path
+        string mime_type
+        bigint file_size
+        text text_content
+        json table_data
+    }
+    LetterNumberSequence {
+        bigint id PK
+        bigint org_id FK
+        int year
+        int last_seq
+    }
+    ApprovalInstance {
+        bigint id PK
+        bigint letter_id FK
+        bigint source_workflow_id FK
+        json snapshot_meta
+        datetime created_at
+    }
+    ApprovalStep {
+        bigint id PK
+        bigint instance_id FK
+        int step_order
+        string phase
+        string mode
+        string status
+        datetime activated_at
+        datetime completed_at
+    }
+    ApprovalDecision {
+        bigint id PK
+        bigint step_id FK
+        bigint official_id FK
+        bigint user_id FK
+        string decision
+        string reject_category
+        text note
+        datetime decided_at
+    }
+    ApprovalQRCode {
+        bigint id PK
+        bigint decision_id FK
+        string sig_code UK
+        string signer_name
+        string signer_title
+        string signer_nip
+        string approved_after_text
+        int approval_order
+        datetime issued_at
+        boolean is_revoked
+    }
+    FinalVerification {
+        bigint id PK
+        bigint letter_id FK
+        string token UK
+        string hmac_signature
+        datetime issued_at
+        boolean is_valid
+    }
+    Notification {
+        bigint id PK
+        bigint user_id FK
+        bigint org_id FK
+        bigint official_id FK
+        bigint letter_id FK
+        string title
+        text message
+        string route_target
+        boolean is_read
+        datetime created_at
+    }
+    EmailLog {
+        bigint id PK
+        string idempotency_key UK
+        bigint letter_id FK
+        string recipient_email
+        string event_type
+        string subject
+        text body_preview
+        string status
+        int retry_count
+        text error_message
+        datetime sent_at
+        datetime created_at
+    }
+    AuditLog {
+        bigint id PK
+        bigint actor_id FK
+        bigint letter_id FK
+        string action
+        string entity_type
+        string entity_id
+        json metadata
+        string ip_address
+        datetime created_at
+    }
+    Facility {
+        bigint id PK
+        string name UK
+        string code
+        boolean is_active
+    }
+    FacilityBooking {
+        bigint id PK
+        bigint facility_id FK
+        bigint letter_id FK
+        bigint org_id FK
+        date start_date
+        date end_date
+        string start_time
+        string end_time
+        string status
+    }
+    CalendarEvent {
+        bigint id PK
+        bigint letter_id FK
+        bigint org_id FK
+        string title
+        date start_date
+        date end_date
+        string start_time
+        string end_time
+        string place
+        string event_type
+        boolean approved
+    }

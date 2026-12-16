@@ -1,0 +1,14 @@
+# Contoh konfigurasi Named Cloudflare Tunnel (`~/.cloudflared/config.yml` atau `C:\Users\<USER>\.cloudflared\config.yml`)
+# Gunakan ini jika Anda memiliki domain di Cloudflare (URL HTTPS permanen dan tidak berubah saat laptop restart).
+# Untuk pengujian cepat tanpa domain Cloudflare, jalankan langsung:
+#   cloudflared tunnel --url http://127.0.0.1:8000
+
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: REPLACE_WITH_PATH_TO_TUNNEL_UUID.json
+
+ingress:
+  - hostname: api-kometa.domain-anda.com
+    service: http://127.0.0.1:8000
+    originRequest:
+      httpHostHeader: api-kometa.domain-anda.com
+  - service: http_status:404

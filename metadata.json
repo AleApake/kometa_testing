@@ -1,0 +1,6 @@
+{
+  "name": "KOMETA — Sistem Korespondensi KBOM",
+  "description": "Sistem Korespondensi dan Persetujuan Berjenjang Organisasi Kemahasiswaan Universitas Budi Luhur (KBOM).",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
