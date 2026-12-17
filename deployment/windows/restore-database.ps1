@@ -34,11 +34,11 @@ if (Test-Path $EnvFile) {
     }
 }
 
-$DbName = if ($cfg["DB_NAME"]) { $cfg["DB_NAME"] } else { "kometa_db" }
-$DbUser = if ($cfg["DB_USER"]) { $cfg["DB_USER"] } else { "kometa_django" }
-$DbHost = if ($cfg["DB_HOST"]) { $cfg["DB_HOST"] } else { "127.0.0.1" }
-$DbPort = if ($cfg["DB_PORT"]) { $cfg["DB_PORT"] } else { "3306" }
-$DbPass = $cfg["DB_PASSWORD"]
+$DbName = if ($env:DB_NAME) { $env:DB_NAME } elseif ($cfg["DB_NAME"]) { $cfg["DB_NAME"] } else { "kometa_db" }
+$DbUser = if ($env:DB_USER) { $env:DB_USER } elseif ($cfg["DB_USER"]) { $cfg["DB_USER"] } else { "kometa_django" }
+$DbHost = if ($env:DB_HOST) { $env:DB_HOST } elseif ($cfg["DB_HOST"]) { $cfg["DB_HOST"] } else { "127.0.0.1" }
+$DbPort = if ($env:DB_PORT) { $env:DB_PORT } elseif ($cfg["DB_PORT"]) { $cfg["DB_PORT"] } else { "3307" }
+$DbPass = if ($env:DB_PASSWORD) { $env:DB_PASSWORD } else { $cfg["DB_PASSWORD"] }
 
 if ($ConfirmText -ne "RESTORE-KOMETA") {
     $typed = Read-Host "PERINGATAN: Operasi ini akan menimpa data pada database '$DbName'. Ketik RESTORE-KOMETA untuk melanjutkan"

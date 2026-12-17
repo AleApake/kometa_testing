@@ -288,6 +288,186 @@ class KometaPreviewTests(unittest.TestCase):
         st, _, _ = self._req(replay_cli, "GET", "/api/auth/me/", headers={"Authorization": f"Bearer {saved_access}"})
         self.assertEqual(st, 401)
 
+    def test_origin_security_parallel_snapshot_revisi_reject_and_supersedes(self) -> None:
+        admin_cli, admin_jar = self._new_client()
+
+        # Bootstrap Admin over local HTTP (browser/client stores HttpOnly cookies)
+        st, hdrs, _ = self._req(
+            admin_cli,
+            "POST",
+            "/api/auth/bootstrap-admin/",
+            {"email": "admin@budiluhur.ac.id", "full_name": "Admin KOMETA", "password": "Password123!"},
+            headers={"Origin": "https://kometa.DOMAIN-UTAMA"},
+        )
+        self.assertEqual(st, 201)
+        self.assertEqual(hdrs.get("Access-Control-Allow-Origin"), "https://kometa.DOMAIN-UTAMA")
+        self.assertIn("kometa_access", {c.name for c in admin_jar})
+
+        # Verify HTTPS X-Forwarded-Proto issues HttpOnly; SameSite=None; Secure cookies
+        https_cli, https_jar = self._new_client()
+        st, _, _ = self._req(
+            https_cli,
+            "POST",
+            "/api/auth/login/",
+            {"email": "admin@budiluhur.ac.id", "password": "Password123!"},
+            headers={"X-Forwarded-Proto": "https", "Origin": "https://kometa.DOMAIN-UTAMA"},
+        )
+        self.assertEqual(st, 200)
+        https_acc = next(c for c in https_jar if c.name == "kometa_access")
+        self.assertTrue(https_acc.secure)
+        self.assertTrue("HttpOnly" in str(https_acc._rest) or https_acc.has_nonstandard_attr("HttpOnly"))
+        self.assertEqual(https_acc.get_nonstandard_attr("SameSite"), "None")
+
+        # Allowed cross-subdomain Origin succeeds on cookie-authenticated write
+        st, hdrs, _ = self._req(
+            admin_cli,
+            "PATCH",
+            "/api/auth/me/preferences/",
+            {"theme": "dark"},
+            headers={"Origin": "https://kometa.DOMAIN-UTAMA"},
+        )
+        self.assertEqual(st, 200)
+        self.assertEqual(hdrs.get("Access-Control-Allow-Origin"), "https://kometa.DOMAIN-UTAMA")
+
+        # Untrusted cross-site Origin MUST be rejected 403 and NOT reflected in ACAO
+        st, hdrs, _ = self._req(
+            admin_cli,
+            "PATCH",
+            "/api/auth/me/preferences/",
+            {"theme": "light"},
+            headers={"Origin": "https://evil.example.com"},
+        )
+        self.assertEqual(st, 403)
+        self.assertNotIn("Access-Control-Allow-Origin", hdrs)
+
+        # Create Unit, Officials & all 4 KBOM Categories (HIMA, BEM, UKM, Komunitas)
+        _, _, unit = self._req(admin_cli, "POST", "/api/units/", {"name": "Direktorat Kemahasiswaan", "code": "DKKA", "kind": "Direktorat"})
+        _, _, off_a = self._req(admin_cli, "POST", "/api/officials/", {"name": "Pejabat A", "title": "Pembina UKM", "unitId": unit["id"], "nip": "101"})
+        _, _, off_b = self._req(admin_cli, "POST", "/api/officials/", {"name": "Pejabat B", "title": "Ka. Biro Kemahasiswaan", "unitId": unit["id"], "nip": "102"})
+        _, _, off_c = self._req(admin_cli, "POST", "/api/officials/", {"name": "Pejabat C", "title": "Direktur DKKA", "unitId": unit["id"], "nip": "103"})
+        self._req(admin_cli, "POST", "/api/users/", {"email": "pa@budiluhur.ac.id", "full_name": "Pejabat A", "password": "Password123!", "role": "pejabat", "official_id": off_a["id"]})
+        self._req(admin_cli, "POST", "/api/users/", {"email": "pb@budiluhur.ac.id", "full_name": "Pejabat B", "password": "Password123!", "role": "pejabat", "official_id": off_b["id"]})
+        self._req(admin_cli, "POST", "/api/users/", {"email": "pc@budiluhur.ac.id", "full_name": "Pejabat C", "password": "Password123!", "role": "pejabat", "official_id": off_c["id"]})
+
+        orgs = {}
+        for short, code, cat in [
+            ("HIMATIF", "001", "HIMA"),
+            ("BEMU", "002", "BEM"),
+            ("UKM-TEATER", "003", "UKM"),
+            ("KOM-AI", "004", "Komunitas"),
+        ]:
+            st, _, org = self._req(
+                admin_cli,
+                "POST",
+                "/api/organizations/",
+                {"name": f"Organisasi {short}", "short": short, "code": code, "category": cat, "facultyUnitId": unit["id"]},
+            )
+            self.assertEqual(st, 201)
+            orgs[cat] = org
+
+        # Use UKM org with parallel stage (Pejabat A & B) + sequential final stage (Pejabat C)
+        ukm = orgs["UKM"]
+        self._req(admin_cli, "POST", "/api/users/", {"email": "sek.ukm@budiluhur.ac.id", "full_name": "Sek UKM", "password": "Password123!", "role": "kbom", "kbom_role": "sekretaris", "org_id": ukm["id"]})
+        _, _, tpl = self._req(
+            admin_cli,
+            "POST",
+            "/api/templates/",
+            {"name": "Permohonan Dana Kegiatan", "code": "PD", "allowedCategories": ["HIMA", "BEM", "UKM", "Komunitas"], "body": "Permohonan dana.", "fields": ["Nama acara"]},
+        )
+        st, _, _ = self._req(
+            admin_cli,
+            "PUT",
+            f"/api/workflows/{ukm['id']}/",
+            {
+                "isActive": True,
+                "allowedTargets": [off_c["id"]],
+                "stages": [
+                    {"order": 1, "phase": "tahap2", "mode": "parallel", "approvers": [off_a["id"], off_b["id"]]},
+                    {"order": 2, "phase": "tahap3", "mode": "sequential", "approvers": [off_c["id"]]},
+                ],
+            },
+        )
+        self.assertEqual(st, 200)
+
+        sek_cli, _ = self._new_client()
+        self._req(sek_cli, "POST", "/api/auth/login/", {"email": "sek.ukm@budiluhur.ac.id", "password": "Password123!"})
+        st, _, ltr = self._req(
+            sek_cli,
+            "POST",
+            "/api/letters/",
+            {"orgId": ukm["id"], "typeId": tpl["id"], "targetId": off_c["id"], "subject": "Pentas Seni UKM", "data": {"Nama acara": "Pentas Seni UKM"}, "submit": True},
+        )
+        self.assertEqual(st, 201)
+        self.assertEqual(len(ltr["steps"]), 2)
+
+        # Snapshot immutability: admin modifies UKM workflow after submit, letter keeps 2 steps!
+        self._req(
+            admin_cli,
+            "PUT",
+            f"/api/workflows/{ukm['id']}/",
+            {"isActive": True, "allowedTargets": [off_c["id"]], "stages": [{"order": 1, "phase": "tahap3", "mode": "sequential", "approvers": [off_c["id"]]}]},
+        )
+        _, _, ltr_snap = self._req(sek_cli, "GET", f"/api/letters/{ltr['id']}/")
+        self.assertEqual(len(ltr_snap["steps"]), 2)
+        self.assertEqual(ltr_snap["steps"][0]["mode"], "parallel")
+
+        # Parallel stage: Pejabat A approves, step remains ACTIVE until Pejabat B also approves
+        pa_cli, _ = self._new_client()
+        pb_cli, _ = self._new_client()
+        pc_cli, _ = self._new_client()
+        self._req(pa_cli, "POST", "/api/auth/login/", {"email": "pa@budiluhur.ac.id", "password": "Password123!"})
+        self._req(pb_cli, "POST", "/api/auth/login/", {"email": "pb@budiluhur.ac.id", "password": "Password123!"})
+        self._req(pc_cli, "POST", "/api/auth/login/", {"email": "pc@budiluhur.ac.id", "password": "Password123!"})
+
+        st, _, l_pa = self._req(pa_cli, "POST", f"/api/letters/{ltr['id']}/decide/", {"decision": "setuju", "note": "OK A"})
+        self.assertEqual(st, 200)
+        self.assertEqual(l_pa["steps"][0]["status"], "ACTIVE")
+
+        # Pejabat B requests REVISI -> letter becomes REVISI -> Secretary resubmits
+        st, _, l_rev = self._req(pb_cli, "POST", f"/api/letters/{ltr['id']}/decide/", {"decision": "revisi", "rejectCategory": "format", "note": "Perbaiki rincian anggaran"})
+        self.assertEqual(st, 200)
+        self.assertEqual(l_rev["status"], "REVISI")
+
+        st, _, _ = self._req(sek_cli, "PATCH", f"/api/letters/{ltr['id']}/", {"subject": "Pentas Seni UKM (Revisi 1)"})
+        self.assertEqual(st, 200)
+        st, _, l_resub = self._req(sek_cli, "POST", f"/api/letters/{ltr['id']}/submit/", {})
+        self.assertEqual(st, 200)
+        self.assertEqual(l_resub["status"], "MENUNGGU_PERSETUJUAN")
+
+        # Pejabat A & B approve parallel stage, then Pejabat C rejects (TOLAK) -> DITOLAK
+        self._req(pa_cli, "POST", f"/api/letters/{ltr['id']}/decide/", {"decision": "setuju", "note": "Setuju"})
+        st, _, l_p2 = self._req(pb_cli, "POST", f"/api/letters/{ltr['id']}/decide/", {"decision": "setuju", "note": "Setuju"})
+        self.assertEqual(st, 200)
+        self.assertEqual(l_p2["steps"][0]["status"], "APPROVED")
+        self.assertEqual(l_p2["steps"][1]["status"], "ACTIVE")
+
+        st, _, l_rej = self._req(pc_cli, "POST", f"/api/letters/{ltr['id']}/decide/", {"decision": "tolak", "rejectCategory": "substansi", "note": "Jadwal bentrok ujian"})
+        self.assertEqual(st, 200)
+        self.assertEqual(l_rej["status"], "DITOLAK")
+
+        # Replacement letter (supersedes) linking to rejected letter
+        st, _, l_rep = self._req(
+            sek_cli,
+            "POST",
+            "/api/letters/",
+            {
+                "orgId": ukm["id"],
+                "typeId": tpl["id"],
+                "targetId": off_c["id"],
+                "supersedesId": ltr["id"],
+                "subject": "Pentas Seni UKM (Pengganti)",
+                "data": {"Nama acara": "Pentas Seni UKM"},
+                "submit": True,
+            },
+        )
+        self.assertEqual(st, 201)
+        self.assertEqual(l_rep["supersedesId"], ltr["id"])
+
+        # Email outbox logs created for workflow notifications
+        st, _, email_logs = self._req(admin_cli, "GET", "/api/email-logs/")
+        self.assertEqual(st, 200)
+        self.assertGreaterEqual(len(email_logs), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

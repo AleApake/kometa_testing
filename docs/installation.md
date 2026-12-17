@@ -36,7 +36,7 @@ cp .env.example .env
 ```
 
 Edit `backend/.env` dan isi:
-- `DB_NAME=kometa_db`, `DB_USER=kometa_django`, `DB_PASSWORD=<password_lokal_anda>`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`
+- `DB_NAME=kometa_db`, `DB_USER=kometa_django`, `DB_PASSWORD=<password_lokal_anda>`, `DB_HOST=127.0.0.1`, `DB_PORT=3307`
 - `DJANGO_SECRET_KEY`, `JWT_SECRET`, `QR_HMAC_SECRET` (string acak kuat)
 - `FRONTEND_URL=https://kometa.DOMAIN-UTAMA`
 - `BACKEND_URL=https://api.kometa.DOMAIN-UTAMA`

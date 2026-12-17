@@ -2,10 +2,10 @@
 
 Direktori ini berisi template konfigurasi **Cloudflare Named Tunnel** untuk mengekspos backend **Python Django + Waitress** (`127.0.0.1:8000`) ke frontend statis **Vercel** (`https://kometa.DOMAIN-UTAMA`) melalui HTTPS permanen (`https://api.kometa.DOMAIN-UTAMA`) tanpa membuka port router.
 
-> **Keamanan Jaringan:** MariaDB XAMPP (`127.0.0.1:3306`) **tidak boleh** dimasukkan ke aturan `ingress` Cloudflare Tunnel.
+> **Keamanan Jaringan:** MariaDB XAMPP (`127.0.0.1:3307`) **tidak boleh** dimasukkan ke aturan `ingress` Cloudflare Tunnel.
 
 ## 1. Prasyarat
-- Backend Django + Waitress aktif di `127.0.0.1:8000` (terhubung ke **XAMPP MariaDB 10.11** pada `127.0.0.1:3306`).
+- Backend Django + Waitress aktif di `127.0.0.1:8000` (terhubung ke **XAMPP MariaDB 10.11** pada `127.0.0.1:3307`).
 - `cloudflared` terpasang pada Windows (`winget install --id Cloudflare.cloudflared`).
 
 ## 2. Langkah Named Tunnel

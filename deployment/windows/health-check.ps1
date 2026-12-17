@@ -1,8 +1,8 @@
 param(
     [string]$LocalHealthUrl = "http://127.0.0.1:8000/api/health/",
     [string]$PublicHealthUrl = "https://api.kometa.DOMAIN-UTAMA/api/health/",
-    [string]$DbHost = "127.0.0.1",
-    [int]$DbPort = 3306,
+    [string]$DbHost = "",
+    [int]$DbPort = 0,
     [int]$Retries = 5,
     [int]$RetryDelaySeconds = 3,
     [switch]$CheckMariaDbVersion,
@@ -15,8 +15,24 @@ $ErrorActionPreference = "Stop"
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $BackendDir = Join-Path $RepoRoot "backend"
+$EnvFile = Join-Path $BackendDir ".env"
 $VenvPython = Join-Path $BackendDir ".venv\Scripts\python.exe"
 $PythonExe = if (Test-Path $VenvPython) { $VenvPython } else { "python" }
+
+$cfg = @{}
+if (Test-Path $EnvFile) {
+    Get-Content $EnvFile | ForEach-Object {
+        if ($_ -match '^\s*([^#=]+?)\s*=\s*(.*)\s*$') {
+            $cfg[$matches[1].Trim()] = $matches[2].Trim().Trim('"').Trim("'")
+        }
+    }
+}
+if (-not $DbHost) {
+    $DbHost = if ($env:DB_HOST) { $env:DB_HOST } elseif ($cfg["DB_HOST"]) { $cfg["DB_HOST"] } else { "127.0.0.1" }
+}
+if ($DbPort -le 0) {
+    $DbPort = if ($env:DB_PORT) { [int]$env:DB_PORT } elseif ($cfg["DB_PORT"]) { [int]$cfg["DB_PORT"] } else { 3307 }
+}
 
 function Test-TcpPort {
     param([string]$HostName, [int]$Port, [int]$TimeoutMs = 2000)

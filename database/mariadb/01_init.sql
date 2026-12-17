@@ -1,4 +1,5 @@
 -- KOMETA Local MariaDB 10.11 Initialization Script (XAMPP / phpMyAdmin / MariaDB CLI)
+-- Target XAMPP MariaDB lokal: 127.0.0.1:3307 (pastikan DB_PORT=3307 di backend/.env).
 -- Jalankan sebagai user root MariaDB sebelum menjalankan `python manage.py migrate`.
 
 CREATE DATABASE IF NOT EXISTS `kometa_db`

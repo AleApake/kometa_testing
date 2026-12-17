@@ -6,7 +6,7 @@ Dokumen ini menjelaskan langkah menyiapkan database **MariaDB Server** dan **php
 
 ## 1. Menjalankan MariaDB & phpMyAdmin di Laptop
 1. Pastikan service **MariaDB** (atau MySQL/MariaDB dari XAMPP, Laragon, Homebrew, atau MariaDB Server resmi) dan **Apache/phpMyAdmin** dalam keadaan aktif (`Running`).
-2. Catat port TCP MariaDB yang digunakan (standar: `3306`).
+2. Catat port TCP MariaDB yang digunakan di XAMPP (konfigurasi target KOMETA: `3307`).
 
 ---
 
@@ -47,7 +47,7 @@ Dokumen ini menjelaskan langkah menyiapkan database **MariaDB Server** dan **php
    DB_USER=kometa_django
    DB_PASSWORD=<password_kometa_django_anda>
    DB_HOST=127.0.0.1
-   DB_PORT=3306
+   DB_PORT=3307
    ```
 2. Backup database lama terlebih dahulu jika sudah ada data (`.\deployment\windows\backup-database.ps1`).
 3. Jalankan perintah berikut dari folder `backend/` (di dalam virtualenv aktif):

@@ -1627,12 +1627,64 @@ class KometaPreviewHandler(BaseHTTPRequestHandler):
         headers_list.append(("Set-Cookie", self._make_cookie_header(ACCESS_COOKIE_NAME, "", 0)))
         headers_list.append(("Set-Cookie", self._make_cookie_header(REFRESH_COOKIE_NAME, "", 0)))
 
+    @staticmethod
+    def _extract_origin(value: str | None) -> str:
+        raw = (value or "").strip()
+        if not raw or raw == "null":
+            return ""
+        parsed = urllib.parse.urlparse(raw)
+        if parsed.scheme and parsed.netloc:
+            return f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
+        return ""
+
+    def _allowed_cookie_origins(self) -> set[str]:
+        allowed = {
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:8000",
+            "http://127.0.0.1:8000",
+            "https://kometa.domain-utama",
+        }
+        for env_key in ("FRONTEND_URL", "CORS_ALLOWED_ORIGINS", "CSRF_TRUSTED_ORIGINS"):
+            for part in (os.environ.get(env_key) or "").split(","):
+                orig = self._extract_origin(part)
+                if orig:
+                    allowed.add(orig)
+        host = (self.headers.get("Host") or "").strip().lower()
+        if host:
+            allowed.add(f"http://{host}")
+            allowed.add(f"https://{host}")
+        return allowed
+
+    def _validate_cookie_request_origin(self) -> None:
+        if self.command.upper() in ("GET", "HEAD", "OPTIONS", "TRACE"):
+            return
+        origin_hdr = self.headers.get("Origin")
+        referer_hdr = self.headers.get("Referer")
+        sec_fetch_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        allowed = self._allowed_cookie_origins()
+        if origin_hdr is not None:
+            origin = self._extract_origin(origin_hdr)
+            if not origin or origin not in allowed:
+                raise ApiError(403, "Origin permintaan tidak diizinkan untuk sesi cookie.")
+            return
+        if referer_hdr:
+            ref_origin = self._extract_origin(referer_hdr)
+            if not ref_origin or ref_origin not in allowed:
+                raise ApiError(403, "Referer permintaan tidak diizinkan untuk sesi cookie.")
+            return
+        if sec_fetch_site in ("cross-site", "same-site"):
+            raise ApiError(403, "Permintaan lintas situs tanpa header Origin yang sah ditolak.")
+
     def _cors_headers(self) -> list[tuple[str, str]]:
-        origin = self.headers.get("Origin")
-        if not origin:
+        raw_origin = self.headers.get("Origin")
+        if not raw_origin:
             return []
+        origin = self._extract_origin(raw_origin)
+        if not origin or origin not in self._allowed_cookie_origins():
+            return [("Vary", "Origin")]
         return [
-            ("Access-Control-Allow-Origin", origin),
+            ("Access-Control-Allow-Origin", raw_origin.strip()),
             ("Access-Control-Allow-Credentials", "true"),
             ("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS"),
             ("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With"),
@@ -1722,10 +1774,12 @@ class KometaPreviewHandler(BaseHTTPRequestHandler):
     def _get_auth_user(self, required: bool = True) -> sqlite3.Row | None:
         auth_hdr = self.headers.get("Authorization") or ""
         token = ""
+        used_cookie = False
         if auth_hdr.startswith("Bearer "):
             token = auth_hdr[7:].strip()
         if not token:
             token = self._parse_cookies().get(ACCESS_COOKIE_NAME, "")
+            used_cookie = bool(token)
         decoded = self.db.verify_jwt(token) if token else None
         if not decoded or decoded.get("kind") != "access" or not isinstance(decoded.get("sub"), str):
             if required:
@@ -1736,6 +1790,8 @@ class KometaPreviewHandler(BaseHTTPRequestHandler):
             if required:
                 raise ApiError(401, "Akun tidak ditemukan atau dinonaktifkan.")
             return None
+        if used_cookie:
+            self._validate_cookie_request_origin()
         return user
 
     def _require_admin(self, user: sqlite3.Row) -> None:
@@ -1983,6 +2039,8 @@ class KometaPreviewHandler(BaseHTTPRequestHandler):
             if path == "/api/auth/refresh" and method == "POST":
                 body = self._read_json()
                 cookie_map = self._parse_cookies()
+                if not body.get("refresh") and cookie_map.get(REFRESH_COOKIE_NAME):
+                    self._validate_cookie_request_origin()
                 ref = str(body.get("refresh") or cookie_map.get(REFRESH_COOKIE_NAME) or "")
                 decoded = self.db.verify_jwt(ref) if ref else None
                 if not decoded or decoded.get("kind") != "refresh" or not isinstance(decoded.get("sub"), str):
@@ -2006,6 +2064,8 @@ class KometaPreviewHandler(BaseHTTPRequestHandler):
                 body = self._read_json()
                 cookie_map = self._parse_cookies()
                 auth_hdr = self.headers.get("Authorization") or ""
+                if not auth_hdr.startswith("Bearer ") and (cookie_map.get(ACCESS_COOKIE_NAME) or cookie_map.get(REFRESH_COOKIE_NAME)):
+                    self._validate_cookie_request_origin()
                 bearer = auth_hdr[7:].strip() if auth_hdr.startswith("Bearer ") else ""
                 for tok, ttype in (
                     (bearer, "access"),

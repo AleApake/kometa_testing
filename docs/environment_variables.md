@@ -18,7 +18,7 @@ Dokumen ini merangkum seluruh environment variables yang harus dikonfigurasi di 
 | `DB_USER` | Wajib | `kometa_django` | User MariaDB khusus dengan akses hanya ke `kometa_db.*` |
 | `DB_PASSWORD` | **Rahasia** | *(password user MariaDB)* | Password lokal untuk `kometa_django` |
 | `DB_HOST` | Wajib | `127.0.0.1` | Host MariaDB lokal di laptop |
-| `DB_PORT` | Wajib | `3306` | Port MariaDB lokal (sesuaikan jika memakai port lain di XAMPP) |
+| `DB_PORT` | Wajib | `3307` | Port MariaDB XAMPP lokal (`127.0.0.1:3307`) |
 | `DB_CONNECT_TIMEOUT` | Wajib | `10` | Timeout koneksi (detik) |
 | `DB_CONN_MAX_AGE` | Wajib | `60` | Umur koneksi persisten Django ORM (detik) |
 | `FRONTEND_URL` | Wajib | `https://kometa.DOMAIN-UTAMA` | Origin Vercel untuk CORS, CSRF, & tautan email/QR |

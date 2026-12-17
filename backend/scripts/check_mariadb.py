@@ -71,18 +71,30 @@ def _open_mysql_connection(host: str, port: int, user: str, password: str, datab
         )
 
 
+def get_db_config() -> dict[str, object]:
+    return {
+        "host": os.environ.get("DB_HOST", "127.0.0.1").strip() or "127.0.0.1",
+        "port": int((os.environ.get("DB_PORT") or "3307").strip()),
+        "user": os.environ.get("DB_USER", "kometa_django").strip() or "kometa_django",
+        "password": os.environ.get("DB_PASSWORD", ""),
+        "database": os.environ.get("DB_NAME", "kometa_db").strip() or "kometa_db",
+        "timeout": int((os.environ.get("DB_CONNECT_TIMEOUT") or "10").strip()),
+    }
+
+
 def validate_mariadb() -> int:
     load_dotenv(BACKEND_DIR / ".env")
     if os.environ.get("DJANGO_TEST_SQLITE") == "1":
         print("[ERROR] DJANGO_TEST_SQLITE=1 tidak diperbolehkan pada validasi MariaDB produksi.", file=sys.stderr)
         return 2
 
-    host = os.environ.get("DB_HOST", "127.0.0.1").strip()
-    port = int(os.environ.get("DB_PORT", "3306"))
-    user = os.environ.get("DB_USER", "kometa_django").strip()
-    password = os.environ.get("DB_PASSWORD", "")
-    database = os.environ.get("DB_NAME", "kometa_db").strip()
-    timeout = int(os.environ.get("DB_CONNECT_TIMEOUT", "10"))
+    cfg = get_db_config()
+    host = str(cfg["host"])
+    port = int(cfg["port"])
+    user = str(cfg["user"])
+    password = str(cfg["password"])
+    database = str(cfg["database"])
+    timeout = int(cfg["timeout"])
 
     if not password:
         print("[ERROR] DB_PASSWORD belum diatur pada backend/.env.", file=sys.stderr)

@@ -1,5 +1,5 @@
 # Contoh konfigurasi Named Cloudflare Tunnel (C:\Users\<WINDOWS_USER>\.cloudflared\config.yml)
-# URL HTTPS permanen menunjuk ke Waitress 127.0.0.1:8000. Port MariaDB 3306 tetap lokal dan TIDAK diekspos.
+# URL HTTPS permanen menunjuk ke Waitress 127.0.0.1:8000. Port MariaDB 3307 tetap lokal dan TIDAK diekspos.
 # Pengujian sementara (non-produksi): cloudflared tunnel --url http://127.0.0.1:8000
 
 tunnel: REPLACE_WITH_TUNNEL_UUID

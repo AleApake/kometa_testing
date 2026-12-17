@@ -72,6 +72,6 @@ Pipeline CI memisahkan pengujian menjadi tiga job independen:
 
 | Komponen | Pengujian Otomatis Kontainer / Lokal | Pengujian Membutuhkan Lingkungan Windows / Jaringan Pemilik |
 |---|---|---|
-| ORM, Migrations, RBAC, Workflow, QR, PDF, Excel | Teruji via pure-Python preview runtime (`test_preview_server.py`); pipeline Django + MariaDB 10.11 tersedia di `.github/workflows/ci.yml` | `check_mariadb.py`, `migrate --check`, `check --database default`, & CRUD langsung terhadap **XAMPP MariaDB 10.11** (`127.0.0.1:3306` / `kometa_db`) di Windows |
+| ORM, Migrations, RBAC, Workflow, QR, PDF, Excel | Teruji via pure-Python preview runtime (`test_preview_server.py`); pipeline Django + MariaDB 10.11 tersedia di `.github/workflows/ci.yml` | `check_mariadb.py`, `migrate --check`, `check --database default`, & CRUD langsung terhadap **XAMPP MariaDB 10.11** (`127.0.0.1:3307` / `kometa_db`) di Windows |
 | Email Outbox & Celery/Redis | Teruji via `test_preview_server.py` & mock SMTP/broker di `test_kometa_e2e.py` | Pengiriman inbox nyata via **Gmail SMTP** + App Password (dan Redis bila `CELERY_TASK_ALWAYS_EAGER=False`) |
 | Koneksi Publik & Multi-Perangkat | Teruji via `tests/frontend_api_config.test.mjs` & `playwright-cli` di `http://localhost:3000` | Pengujian nyata **Cloudflare Named Tunnel** (`https://api.kometa.DOMAIN-UTAMA`) + **Vercel** (`https://kometa.DOMAIN-UTAMA`) |

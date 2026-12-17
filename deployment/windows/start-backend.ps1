@@ -47,18 +47,28 @@ function Test-TcpPort {
     }
 }
 
-# 1. Pastikan XAMPP MariaDB aktif di 127.0.0.1:3306 dengan mekanisme retry
+$cfg = @{}
+Get-Content $EnvFile | ForEach-Object {
+    if ($_ -match '^\s*([^#=]+?)\s*=\s*(.*)\s*$') {
+        $cfg[$matches[1].Trim()] = $matches[2].Trim().Trim('"').Trim("'")
+    }
+}
+
+$DbHost = if ($env:DB_HOST) { $env:DB_HOST } elseif ($cfg["DB_HOST"]) { $cfg["DB_HOST"] } else { "127.0.0.1" }
+$DbPort = if ($env:DB_PORT) { [int]$env:DB_PORT } elseif ($cfg["DB_PORT"]) { [int]$cfg["DB_PORT"] } else { 3307 }
+
+# 1. Pastikan XAMPP MariaDB aktif di ${DbHost}:${DbPort} dengan mekanisme retry
 $dbReady = $false
 for ($attempt = 1; $attempt -le $MaxRetries; $attempt++) {
-    if (Test-TcpPort -HostName "127.0.0.1" -TargetPort 3306) {
+    if (Test-TcpPort -HostName $DbHost -TargetPort $DbPort) {
         $dbReady = $true
         break
     }
-    Write-Warning "[KOMETA] MariaDB 127.0.0.1:3306 belum merespons (percobaan $attempt/$MaxRetries)..."
+    Write-Warning "[KOMETA] MariaDB ${DbHost}:${DbPort} belum merespons (percobaan $attempt/$MaxRetries)..."
     Start-Sleep -Seconds $RetryDelaySeconds
 }
 if (-not $dbReady) {
-    Write-Error "MariaDB pada 127.0.0.1:3306 tidak aktif setelah $MaxRetries percobaan. Jalankan MySQL/MariaDB di XAMPP Control Panel terlebih dahulu."
+    Write-Error "MariaDB pada ${DbHost}:${DbPort} tidak aktif setelah $MaxRetries percobaan. Jalankan MySQL/MariaDB di XAMPP Control Panel terlebih dahulu."
     exit 1
 }
 
