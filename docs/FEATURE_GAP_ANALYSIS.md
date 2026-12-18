@@ -68,7 +68,7 @@ Seluruh arsitektur referensi terbaik dari `AleApake/Kometa_Project` diaudit terh
 | **H.1** Kalender agenda tervalidasi & Master Fasilitas Kampus | `Sudah ada dan berfungsi` | `Sudah ada dan berfungsi` | `calendar/models.py`, `frontend/assets/js/pages/calendar.js`, `admin-orgs.js` |
 | **H.2** `FacilityBooking` status (`PENDING`/`APPROVED`/`REJECTED`), deteksi bentrok jadwal real-time & proteksi backend | `Belum lengkap` | `Sudah ada dan berfungsi` | `calendar/views.py`, `frontend/assets/js/pages/letter-create.js`, `calendar.js` |
 | **I.1** `AuditLog` global immutable (`GET /api/audit-logs/` + `405` write block), `ipAddress`, `status`, Halaman Audit Log Admin | `Belum lengkap` | `Sudah ada dan berfungsi` | `notifications/views.py`, `accounts/views.py`, `run_preview.py`, `audit-log.js` |
-| **J.1** API Docs (`/api/docs/`, `/api/schema/`), Production configs (Vercel + Cloudflare Named Tunnel + Waitress Windows + XAMPP MariaDB) & Skrip PowerShell | `Sudah ada tetapi belum terintegrasi` | `Sudah ada dan berfungsi` | `config/urls.py`, `deployment/windows/*.ps1`, `docs/DEPLOYMENT_READINESS.md` |
+| **J.1** API Docs (`/api/docs/`, `/api/schema/`), Production configs (Vercel + Tailscale Funnel + Waitress Windows + XAMPP MariaDB `3307`) & Skrip PowerShell | `Sudah ada tetapi belum terintegrasi` | `Sudah ada dan berfungsi` | `config/urls.py`, `backend/scripts/start_*.ps1`, `deployment/windows/*.ps1`, `docs/TAILSCALE_DEPLOYMENT.md` |
 
 ---
 

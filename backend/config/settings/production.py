@@ -17,10 +17,10 @@ if not os.environ.get("DB_PASSWORD"):
     raise ImproperlyConfigured("DB_PASSWORD for local MariaDB must be set in production.")
 
 if not BACKEND_URL:
-    raise ImproperlyConfigured("BACKEND_URL (Cloudflare Tunnel HTTPS URL) must be set in production.")
+    raise ImproperlyConfigured("BACKEND_URL (Tailscale Funnel HTTPS URL) must be set in production.")
 
-# Behind Cloudflare Tunnel, TLS terminates at Cloudflare edge and forwards HTTP to 127.0.0.1:8000.
-# Keep SECURE_SSL_REDIRECT False by default so internal tunnel hops do not redirect CORS OPTIONS preflights.
+# Behind Tailscale Funnel, TLS terminates at Tailscale edge and forwards HTTP to 127.0.0.1:8000.
+# Keep SECURE_SSL_REDIRECT False by default so internal proxy hops do not redirect CORS OPTIONS preflights.
 SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "False").lower() == "true"
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True

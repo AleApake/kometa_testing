@@ -8,7 +8,7 @@ Dokumen ini menjelaskan langkah lengkap menjalankan **KOMETA** dengan **XAMPP Ma
 
 - **Python**: 3.11 atau 3.12 (`python --version` / `python3 --version`)
 - **XAMPP MariaDB 10.11 + phpMyAdmin** (atau MariaDB Server lokal)
-- **Cloudflared** (Cloudflare Named Tunnel CLI — lihat `docs/CLOUDFLARE_TUNNEL.md` dan `deployment/cloudflare/README.md`)
+- **Tailscale CLI** (Tailscale Funnel HTTPS — lihat `docs/TAILSCALE_DEPLOYMENT.md` dan `backend/scripts/start_tailscale_funnel.ps1`)
 - **Git**
 
 ---
@@ -38,8 +38,8 @@ cp .env.example .env
 Edit `backend/.env` dan isi:
 - `DB_NAME=kometa_db`, `DB_USER=kometa_django`, `DB_PASSWORD=<password_lokal_anda>`, `DB_HOST=127.0.0.1`, `DB_PORT=3307`
 - `DJANGO_SECRET_KEY`, `JWT_SECRET`, `QR_HMAC_SECRET` (string acak kuat)
-- `FRONTEND_URL=https://kometa.DOMAIN-UTAMA`
-- `BACKEND_URL=https://api.kometa.DOMAIN-UTAMA`
+- `FRONTEND_URL=https://DOMAIN-FRONTEND-VERCEL`
+- `BACKEND_URL=https://jaler.tail5fa615.ts.net`
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
 
 Validasi koneksi MariaDB 10.11, jalankan migrasi, & inisialisasi referensi dasar (0 akun dummy & 0 data contoh):
@@ -87,5 +87,5 @@ Aplikasi terbuka langsung di `http://localhost:3000`.
 ## 5. Verifikasi Awal
 
 1. Buka `http://127.0.0.1:8000/api/health/` -> harus mengembalikan `{"status": "ok", "database": true, "engine": "mysql"}` (pada Django + MariaDB).
-2. Buka `https://api.kometa.DOMAIN-UTAMA/api/health/` dari jaringan HP/eksternal (atau jalankan `.\deployment\windows\health-check.ps1`) -> harus mengembalikan respon `200 OK` yang sama.
-3. Buka URL Vercel Anda (`https://kometa.DOMAIN-UTAMA`) -> buat akun **Administrator pertama** lewat layar **Setup Pertama Kali** (atau jalankan `python manage.py createsuperuser`).
+2. Buka `https://jaler.tail5fa615.ts.net/api/health/` dari jaringan HP/eksternal (atau jalankan `.\deployment\windows\health-check.ps1 -CheckTailscale -CheckMariaDbVersion`) -> harus mengembalikan respon `200 OK` yang sama.
+3. Buka URL Vercel Anda (`https://DOMAIN-FRONTEND-VERCEL`) -> buat akun **Administrator pertama** lewat layar **Setup Pertama Kali** (atau jalankan `python manage.py createsuperuser`).

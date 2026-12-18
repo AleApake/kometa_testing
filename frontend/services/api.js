@@ -61,7 +61,7 @@ export function formatHttpErrorMessage(status, data, fallbackPrefix = 'Permintaa
     return String(parsedMsg || 'Akses ditolak (HTTP 403). Anda tidak memiliki izin untuk tindakan ini.');
   }
   if (status === 502) {
-    return 'Gateway backend tidak dapat dijangkau (HTTP 502). Periksa layanan Waitress dan Cloudflare Tunnel.';
+    return 'Gateway backend tidak dapat dijangkau (HTTP 502). Periksa layanan Waitress dan Tailscale Funnel.';
   }
   if (status === 503) {
     return String(
@@ -76,7 +76,7 @@ async function safeFetch(url, options) {
     return await fetch(url, options);
   } catch {
     throw new ApiError(
-      'Tidak dapat terhubung ke server backend KOMETA. Periksa koneksi jaringan atau status Cloudflare Tunnel.',
+      'Tidak dapat terhubung ke server backend KOMETA. Periksa koneksi jaringan atau status Tailscale Funnel.',
       0,
       null
     );

@@ -1,5 +1,5 @@
 param(
-    [string]$PublicHealthUrl = "https://api.kometa.DOMAIN-UTAMA/api/health/",
+    [string]$PublicHealthUrl = "https://jaler.tail5fa615.ts.net/api/health/",
     [switch]$WithCelery,
     [switch]$SkipPublicCheck,
     [int]$Retries = 5,
@@ -45,23 +45,21 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-Write-Host "[5/6] Memastikan Cloudflare Named Tunnel aktif..."
-$svc = Get-Service -Name "cloudflared" -ErrorAction SilentlyContinue
-if ($svc) {
-    if ($svc.Status -ne "Running") {
-        Write-Host "[KOMETA] Memulai Windows Service 'cloudflared'..."
-        Start-Service -Name "cloudflared"
-        Start-Sleep -Seconds 2
-    } else {
-        Write-Host "[OK] Windows Service 'cloudflared' sudah aktif."
-    }
-} else {
-    Write-Host "[KOMETA] Service 'cloudflared' belum terpasang. Menjalankan tunnel background dari ~/.cloudflared/config.yml..."
-    & (Join-Path $PSScriptRoot "start-cloudflare.ps1") -Background
-    if ($LASTEXITCODE -ne 0) {
-        Write-Error "Gagal pada tahap 5 (Cloudflare Named Tunnel)."
-        exit $LASTEXITCODE
-    }
+Write-Host "[5/6] Memastikan Tailscale Funnel aktif menuju http://127.0.0.1:8000..."
+$TailscaleScript = Join-Path $BackendDir "scripts\start_tailscale_funnel.ps1"
+if (-not (Test-Path $TailscaleScript)) {
+    Write-Error "Skrip $TailscaleScript tidak ditemukan."
+    exit 1
+}
+$FunnelArgs = @{
+    TargetPort      = 8000
+    SkipLocalCheck  = $true
+    SkipPublicCheck = $true
+}
+& $TailscaleScript @FunnelArgs
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Gagal pada tahap 5 (Tailscale Funnel)."
+    exit $LASTEXITCODE
 }
 
 Write-Host "[6/6] Verifikasi akhir kesehatan lokal, MariaDB ${DbHost}:${DbPort}, & Public API ($PublicHealthUrl)..."
@@ -72,6 +70,7 @@ $HealthParams = @{
     Retries             = $Retries
     RetryDelaySeconds   = $RetryDelaySeconds
     CheckMariaDbVersion = $true
+    CheckTailscale      = $true
 }
 if ($SkipPublicCheck) {
     $HealthParams["SkipPublicCheck"] = $true
@@ -83,4 +82,4 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-Write-Host "[PASS] Seluruh 6 tahapan startup KOMETA berhasil (MariaDB ${DbHost}:${DbPort} -> Django -> Waitress :8000 -> Cloudflare Tunnel -> Public Health OK)."
+Write-Host "[PASS] Seluruh 6 tahapan startup KOMETA berhasil (MariaDB ${DbHost}:${DbPort} -> Django -> Waitress :8000 -> Tailscale Funnel -> Public Health OK)."

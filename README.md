@@ -8,7 +8,7 @@ Aplikasi web full-stack multi-user untuk pengelolaan surat kemahasiswaan, birokr
 ## Arsitektur Sistem (Capstone Stack)
 
 1. **Frontend (`frontend/`)**: **HTML5 + CSS3 + Vanilla JavaScript (ES Modules)** murni (tanpa React, TypeScript, JSX/TSX, atau Vite) — siap deploy statis di **Vercel** (`frontend/vercel.json`) untuk desktop dan smartphone.
-2. **Backend (`backend/`)**: **Python + Django 5.2 + Django REST Framework + SimpleJWT (`HttpOnly` Cookies + `RevokedToken`)** — terhubung ke **XAMPP MariaDB 10.11** lokal (`127.0.0.1:8000`) dan diekspos aman via **HTTPS Cloudflare Named Tunnel** (`deployment/cloudflare/`).
+2. **Backend (`backend/`)**: **Python + Django 5.2 + Django REST Framework + SimpleJWT (`HttpOnly` Cookies + `RevokedToken`)** — terhubung ke **XAMPP MariaDB 10.11** lokal (`127.0.0.1:3307`, `kometa_db`) dan diekspos aman via **HTTPS Tailscale Funnel** (`https://jaler.tail5fa615.ts.net/` -> `http://127.0.0.1:8000`).
    - Untuk live preview tanpa instalasi Django/MariaDB, tersedia pure-Python stdlib server `backend/run_preview.py` dengan paritas API, skema SQLite, dan `HttpOnly` cookie revocation.
 3. **Database (`database/`)**: **XAMPP MariaDB Server 10.11** (dikelola via **phpMyAdmin**), database **`kometa`**, user khusus **`kometa_django`**.
 
@@ -24,16 +24,17 @@ KOMETA/
 │   ├── services/api.js
 │   └── vercel.json
 ├── backend/                   # Aplikasi Python Django 5.2 + DRF + SimpleJWT HttpOnly + pure-Python preview runtime
-├── deployment/cloudflare/     # Template & panduan Cloudflare Named Tunnel HTTPS
-├── database/                  # Mermaid ERD, SQL inisialisasi XAMPP MariaDB 10.11 (`kometa`), dokumentasi
-├── docs/                      # Dokumentasi migrasi teknologi, instalasi, MariaDB, Cloudflare Tunnel, Vercel, API, QR, testing
+├── deployment/windows/        # Skrip startup, health-check, backup & restore MariaDB 3307 Windows
+├── deployment/cloudflare/     # Arsip lama (deprecated) — digantikan Tailscale Funnel
+├── database/                  # Mermaid ERD, SQL inisialisasi XAMPP MariaDB 10.11 (`kometa_db`), dokumentasi
+├── docs/                      # Dokumentasi migrasi, Tailscale Funnel, MariaDB, Vercel, API, QR, testing
 ├── README.md
 └── KOMETA_DEPLOYMENT_CHECKLIST.md
 ```
 
 ---
 
-## Quick Start (XAMPP MariaDB + Django + Cloudflare Tunnel + Vercel)
+## Quick Start (XAMPP MariaDB 3307 + Django + Tailscale Funnel + Vercel)
 
 1. **Siapkan XAMPP MariaDB 10.11 `kometa` di phpMyAdmin / MariaDB CLI**: lihat [`docs/database_mariadb_local.md`](docs/database_mariadb_local.md) dan jalankan `database/mariadb/01_init.sql` (setelah mengganti password).
 2. **Konfigurasi & Jalankan Backend Django**:
@@ -53,8 +54,8 @@ KOMETA/
    ```bash
    python3 backend/run_preview.py
    ```
-4. **Aktifkan Cloudflare Tunnel**: lihat [`deployment/cloudflare/README.md`](deployment/cloudflare/README.md) dan [`docs/deployment_cloudflare_tunnel.md`](docs/deployment_cloudflare_tunnel.md).
-5. **Hubungkan Frontend Statis Vercel**: atur `<meta name="kometa-api-base" content="https://<url-tunnel>/api" />` atau `window.KOMETA_CONFIG = { apiBase: "https://<url-tunnel>/api" }` pada `frontend/` lalu deploy (`docs/deployment_vercel.md`).
+4. **Aktifkan Tailscale Funnel**: jalankan `.\backend\scripts\start_kometa.ps1 -Background` lalu `.\backend\scripts\start_tailscale_funnel.ps1` (atau `.\deployment\windows\start-all.ps1`). Lihat [`docs/TAILSCALE_DEPLOYMENT.md`](docs/TAILSCALE_DEPLOYMENT.md).
+5. **Hubungkan Frontend Statis Vercel**: `frontend/assets/js/core/kometa-config.js` dan `config.js` otomatis memakai `https://jaler.tail5fa615.ts.net/api` di domain produksi dan `/api` di `localhost`/`127.0.0.1` (`docs/deployment_vercel.md`).
 
 ### Clean Initialization (Tanpa Akun Seed / Data Dummy)
 - Database awal berisi **0 data operasional** (hanya lookup `Role` dan `OrganizationCategory`).
@@ -67,7 +68,9 @@ KOMETA/
 - [`docs/TECHNOLOGY_MIGRATION.md`](docs/TECHNOLOGY_MIGRATION.md) — Migrasi Stack (Python Django + Vanilla HTML5/CSS3/JS + HttpOnly Cookies)
 - [`docs/installation.md`](docs/installation.md) — Panduan Instalasi & Menjalankan di Laptop Pribadi
 - [`docs/database_mariadb_local.md`](docs/database_mariadb_local.md) — Setup XAMPP MariaDB 10.11, phpMyAdmin, Migrasi & Verifikasi Relasi
-- [`docs/deployment_cloudflare_tunnel.md`](docs/deployment_cloudflare_tunnel.md) — Setup Cloudflare Named Tunnel (`cloudflared`) HTTPS
+- [`docs/TAILSCALE_DEPLOYMENT.md`](docs/TAILSCALE_DEPLOYMENT.md) — Panduan Deployment Rp0 dengan Tailscale Funnel (`https://jaler.tail5fa615.ts.net/`)
+- [`docs/TAILSCALE_TROUBLESHOOTING.md`](docs/TAILSCALE_TROUBLESHOOTING.md) — Troubleshooting `502`, `No serve config`, `Connection closed`, MariaDB `3307`
+- [`docs/TAILSCALE_MIGRATION_AUDIT.md`](docs/TAILSCALE_MIGRATION_AUDIT.md) — Audit Lengkap Migrasi Cloudflare Tunnel -> Tailscale Funnel
 - [`docs/deployment_vercel.md`](docs/deployment_vercel.md) — Deployment Frontend Statis HTML/JS ke Vercel
 - [`docs/environment_variables.md`](docs/environment_variables.md) — Daftar Environment Variables Backend & Konfigurasi API Origin Frontend
 - [`docs/api_documentation.md`](docs/api_documentation.md) — Spesifikasi REST API & Swagger

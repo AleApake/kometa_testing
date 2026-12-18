@@ -21,11 +21,11 @@ Dokumen ini merangkum seluruh environment variables yang harus dikonfigurasi di 
 | `DB_PORT` | Wajib | `3307` | Port MariaDB XAMPP lokal (`127.0.0.1:3307`) |
 | `DB_CONNECT_TIMEOUT` | Wajib | `10` | Timeout koneksi (detik) |
 | `DB_CONN_MAX_AGE` | Wajib | `60` | Umur koneksi persisten Django ORM (detik) |
-| `FRONTEND_URL` | Wajib | `https://kometa.DOMAIN-UTAMA` | Origin Vercel untuk CORS, CSRF, & tautan email/QR |
-| `BACKEND_URL` | **Wajib** | `https://api.kometa.DOMAIN-UTAMA` | URL HTTPS Cloudflare Named Tunnel (otomatis ditambahkan ke `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, dan mengaktifkan cookie `SameSite=None; Secure`) |
-| `ALLOWED_HOSTS` | Wajib | `localhost,127.0.0.1,api.kometa.DOMAIN-UTAMA` | Host yang diizinkan menerima HTTP request |
-| `CORS_ALLOWED_ORIGINS` | Wajib | `https://kometa.DOMAIN-UTAMA` | **Hanya** izinkan origin frontend KOMETA (`CORS_ALLOW_CREDENTIALS = True`) |
-| `CSRF_TRUSTED_ORIGINS` | Wajib | `https://kometa.DOMAIN-UTAMA,https://api.kometa.DOMAIN-UTAMA` | Origin terpercaya untuk proteksi CSRF/Origin |
+| `FRONTEND_URL` | Wajib | `https://DOMAIN-FRONTEND-VERCEL` | Origin Vercel asli untuk CORS, CSRF, & tautan email/QR |
+| `BACKEND_URL` | **Wajib** | `https://jaler.tail5fa615.ts.net` | URL HTTPS Tailscale Funnel (otomatis ditambahkan ke `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, dan mengaktifkan cookie `SameSite=None; Secure`) |
+| `ALLOWED_HOSTS` | Wajib | `localhost,127.0.0.1,jaler.tail5fa615.ts.net` | Host yang diizinkan menerima HTTP request |
+| `CORS_ALLOWED_ORIGINS` | Wajib | `https://DOMAIN-FRONTEND-VERCEL` | **Hanya** izinkan origin frontend KOMETA (`CORS_ALLOW_CREDENTIALS = True`) |
+| `CSRF_TRUSTED_ORIGINS` | Wajib | `https://DOMAIN-FRONTEND-VERCEL,https://jaler.tail5fa615.ts.net` | Origin terpercaya untuk proteksi CSRF/Origin |
 | `CELERY_TASK_ALWAYS_EAGER` | Wajib | `True` | `True` mengirim email SMTP langsung; set `False` hanya jika Redis + Celery worker berjalan aktif |
 | `REDIS_URL` | Opsional | `redis://127.0.0.1:6379/0` | Broker Redis bila `CELERY_TASK_ALWAYS_EAGER=False` |
 | `SMTP_HOST` | Wajib | `smtp.gmail.com` | Server SMTP pengirim email |
@@ -45,4 +45,4 @@ Konfigurasi API origin dipusatkan pada satu sumber global di `frontend/assets/js
 2. Tag `<meta name="kometa-api-base" content="https://..." />` bila diisi nilai non-kosong dan bukan placeholder `/api`.
 3. Resolusi otomatis berbasis hostname:
    - `localhost`, `127.0.0.1`, `[::1]` -> `/api` (same-origin).
-   - Domain produksi lainnya (`kometa.DOMAIN-UTAMA` / Vercel) -> `https://api.kometa.DOMAIN-UTAMA/api`.
+   - Domain produksi lainnya (`DOMAIN-FRONTEND-VERCEL` / Vercel) -> `https://jaler.tail5fa615.ts.net/api`.

@@ -28,7 +28,7 @@ QR_HMAC_SECRET = os.environ.get("QR_HMAC_SECRET") or secrets.token_urlsafe(32)
 
 DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 
-FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://kometa.DOMAIN-UTAMA").strip().rstrip("/")
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "").strip().rstrip("/")
 BACKEND_URL = os.environ.get("BACKEND_URL", "").strip().rstrip("/")
 
 ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")

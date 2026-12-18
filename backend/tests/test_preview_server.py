@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 import urllib.error
 import urllib.request
 import zipfile
@@ -297,10 +298,10 @@ class KometaPreviewTests(unittest.TestCase):
             "POST",
             "/api/auth/bootstrap-admin/",
             {"email": "admin@budiluhur.ac.id", "full_name": "Admin KOMETA", "password": "Password123!"},
-            headers={"Origin": "https://kometa.DOMAIN-UTAMA"},
+            headers={"Origin": "https://DOMAIN-FRONTEND-VERCEL"},
         )
         self.assertEqual(st, 201)
-        self.assertEqual(hdrs.get("Access-Control-Allow-Origin"), "https://kometa.DOMAIN-UTAMA")
+        self.assertEqual(hdrs.get("Access-Control-Allow-Origin"), "https://DOMAIN-FRONTEND-VERCEL")
         self.assertIn("kometa_access", {c.name for c in admin_jar})
 
         # Verify HTTPS X-Forwarded-Proto issues HttpOnly; SameSite=None; Secure cookies
@@ -310,7 +311,7 @@ class KometaPreviewTests(unittest.TestCase):
             "POST",
             "/api/auth/login/",
             {"email": "admin@budiluhur.ac.id", "password": "Password123!"},
-            headers={"X-Forwarded-Proto": "https", "Origin": "https://kometa.DOMAIN-UTAMA"},
+            headers={"X-Forwarded-Proto": "https", "Origin": "https://DOMAIN-FRONTEND-VERCEL"},
         )
         self.assertEqual(st, 200)
         https_acc = next(c for c in https_jar if c.name == "kometa_access")
@@ -318,16 +319,16 @@ class KometaPreviewTests(unittest.TestCase):
         self.assertTrue("HttpOnly" in str(https_acc._rest) or https_acc.has_nonstandard_attr("HttpOnly"))
         self.assertEqual(https_acc.get_nonstandard_attr("SameSite"), "None")
 
-        # Allowed cross-subdomain Origin succeeds on cookie-authenticated write
+        # Allowed cross-domain Origin succeeds on cookie-authenticated write
         st, hdrs, _ = self._req(
             admin_cli,
             "PATCH",
             "/api/auth/me/preferences/",
             {"theme": "dark"},
-            headers={"Origin": "https://kometa.DOMAIN-UTAMA"},
+            headers={"Origin": "https://DOMAIN-FRONTEND-VERCEL"},
         )
         self.assertEqual(st, 200)
-        self.assertEqual(hdrs.get("Access-Control-Allow-Origin"), "https://kometa.DOMAIN-UTAMA")
+        self.assertEqual(hdrs.get("Access-Control-Allow-Origin"), "https://DOMAIN-FRONTEND-VERCEL")
 
         # Untrusted cross-site Origin MUST be rejected 403 and NOT reflected in ACAO
         st, hdrs, _ = self._req(
@@ -467,6 +468,27 @@ class KometaPreviewTests(unittest.TestCase):
         st, _, email_logs = self._req(admin_cli, "GET", "/api/email-logs/")
         self.assertEqual(st, 200)
         self.assertGreaterEqual(len(email_logs), 1)
+
+    def test_readonly_storage_fallback_and_healthz_probe(self) -> None:
+        from run_preview import _parse_env_port, _resolve_writable_storage
+
+        st, _, h1 = self._req(self._new_client()[0], "GET", "/health")
+        self.assertEqual(st, 200)
+        self.assertEqual(h1["status"], "ok")
+
+        st, _, h2 = self._req(self._new_client()[0], "GET", "/healthz")
+        self.assertEqual(st, 200)
+        self.assertEqual(h2["status"], "ok")
+
+        with unittest.mock.patch("run_preview._dir_is_writable", return_value=False):
+            db_p, up_p = _resolve_writable_storage(Path("/nonexistent_ro/kometa.sqlite"), Path("/nonexistent_ro/uploads"))
+            self.assertIn("kometa_storage", str(db_p))
+            self.assertIn("kometa_storage", str(up_p))
+
+        with unittest.mock.patch.dict("os.environ", {"PORT": ""}, clear=False):
+            self.assertEqual(_parse_env_port(3000), 3000)
+        with unittest.mock.patch.dict("os.environ", {"PORT": "8080"}, clear=False):
+            self.assertEqual(_parse_env_port(3000), 8080)
 
 
 if __name__ == "__main__":

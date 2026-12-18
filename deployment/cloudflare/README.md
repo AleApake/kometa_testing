@@ -1,4 +1,6 @@
-# Cloudflare Named Tunnel (`cloudflared`) — KOMETA Backend Tunnel
+# [DEPRECATED / ARSIP] Cloudflare Named Tunnel (`cloudflared`) — KOMETA Backend Tunnel
+
+> **STATUS: TIDAK DIPAKAI (DEPRECATED).** Arsitektur ingress publik aktif KOMETA telah dimigrasikan ke **Tailscale Funnel** (`https://jaler.tail5fa615.ts.net/` -> `http://127.0.0.1:8000`). Lihat [`docs/TAILSCALE_DEPLOYMENT.md`](../../docs/TAILSCALE_DEPLOYMENT.md), [`docs/TAILSCALE_TROUBLESHOOTING.md`](../../docs/TAILSCALE_TROUBLESHOOTING.md), dan [`docs/TAILSCALE_MIGRATION_AUDIT.md`](../../docs/TAILSCALE_MIGRATION_AUDIT.md). Direktori ini disimpan hanya sebagai arsip referensi lama.
 
 Direktori ini berisi template konfigurasi **Cloudflare Named Tunnel** untuk mengekspos backend **Python Django + Waitress** (`127.0.0.1:8000`) ke frontend statis **Vercel** (`https://kometa.DOMAIN-UTAMA`) melalui HTTPS permanen (`https://api.kometa.DOMAIN-UTAMA`) tanpa membuka port router.
 

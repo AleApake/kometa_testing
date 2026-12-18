@@ -622,12 +622,14 @@ class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
         self.assertEqual(r_me.status_code, 200)
         self.assertEqual(r_me.data["email"], "cookie@budiluhur.ac.id")
 
-        # Legitimate cross-subdomain cookie write from Vercel frontend Origin must succeed (200)
+        # Legitimate cross-origin cookie write from configured Vercel frontend Origin must succeed (200)
+        from django.conf import settings as _dj_settings
+        allowed_fe = getattr(_dj_settings, "FRONTEND_URL", "") or "http://testserver"
         r_csrf_ok = c.post(
             "/api/auth/me/preferences/",
             {"theme": "dark"},
             format="json",
-            HTTP_ORIGIN="https://kometa.DOMAIN-UTAMA",
+            HTTP_ORIGIN=allowed_fe,
             HTTP_SEC_FETCH_SITE="same-site",
         )
         self.assertEqual(r_csrf_ok.status_code, 200)

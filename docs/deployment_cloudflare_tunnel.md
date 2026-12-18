@@ -1,4 +1,6 @@
-# Panduan Cloudflare Tunnel (`cloudflared`) — Backend Django ke Frontend Vercel
+# [DEPRECATED / ARSIP] Panduan Cloudflare Tunnel (`cloudflared`) — Backend Django ke Frontend Vercel
+
+> **STATUS: TIDAK DIPAKAI (DEPRECATED).** Arsitektur ingress publik aktif KOMETA telah dimigrasikan ke **Tailscale Funnel** (`https://jaler.tail5fa615.ts.net/` -> `http://127.0.0.1:8000`). Lihat [`TAILSCALE_DEPLOYMENT.md`](TAILSCALE_DEPLOYMENT.md), [`TAILSCALE_TROUBLESHOOTING.md`](TAILSCALE_TROUBLESHOOTING.md), dan [`TAILSCALE_MIGRATION_AUDIT.md`](TAILSCALE_MIGRATION_AUDIT.md).
 
 Karena frontend statis KOMETA di-deploy di **Vercel (HTTPS)** sedangkan backend **Python Django** dan **XAMPP MariaDB 10.11** berjalan di **laptop/server lokal (`127.0.0.1:8000`)**, **Cloudflare Tunnel** dipakai agar backend memiliki alamat HTTPS publik yang aman tanpa membuka port router atau memiliki IP publik statis.
 

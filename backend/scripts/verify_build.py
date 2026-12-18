@@ -24,8 +24,19 @@ def walk_files(base: Path):
 def main() -> int:
     errors: list[str] = []
 
-    if not compileall.compile_dir(str(ROOT_DIR / "backend"), quiet=1):
-        errors.append("Python compileall failed in /backend")
+    for py_file in walk_files(ROOT_DIR / "backend"):
+        if py_file.suffix.lower() == ".py":
+            try:
+                src = py_file.read_text(encoding="utf-8")
+                compile(src, str(py_file.relative_to(ROOT_DIR)), "exec")
+            except SyntaxError as exc:
+                errors.append(f"Python syntax error in {py_file.relative_to(ROOT_DIR)}:{exc.lineno}: {exc.msg}")
+
+    if os.access(ROOT_DIR / "backend", os.W_OK):
+        try:
+            compileall.compile_dir(str(ROOT_DIR / "backend"), quiet=1)
+        except PermissionError:
+            pass
 
     forbidden_exts = {".ts", ".tsx", ".jsx"}
     for f in walk_files(ROOT_DIR):

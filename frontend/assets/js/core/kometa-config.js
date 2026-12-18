@@ -1,5 +1,5 @@
 (function (global) {
-  var PRODUCTION_API_BASE = 'https://api.kometa.DOMAIN-UTAMA/api';
+  var PRODUCTION_API_BASE = 'https://jaler.tail5fa615.ts.net/api';
   var LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '']);
 
   function normalizeApiBase(raw) {

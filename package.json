@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "python3 backend/run_preview.py",
-    "start": "python3 backend/run_preview.py",
-    "build": "python3 backend/scripts/verify_build.py",
+    "start": "node server.mjs",
+    "build": "node scripts/build.mjs",
     "lint": "python3 backend/scripts/lint_project.py"
   },
   "dependencies": {},

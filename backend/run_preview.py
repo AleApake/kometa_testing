@@ -27,6 +27,7 @@ import re
 import secrets
 import sqlite3
 import sys
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -40,7 +41,8 @@ from xml.sax.saxutils import escape as xml_escape
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT_DIR / "frontend"
-STORAGE_DIR = ROOT_DIR / "storage"
+_ENV_STORAGE = (os.environ.get("KOMETA_STORAGE_DIR") or "").strip()
+STORAGE_DIR = Path(_ENV_STORAGE) if _ENV_STORAGE else (ROOT_DIR / "storage")
 DEFAULT_UPLOAD_DIR = STORAGE_DIR / "uploads"
 DEFAULT_DB_PATH = STORAGE_DIR / "kometa_preview.sqlite"
 
@@ -307,10 +309,36 @@ class ApiError(Exception):
         self.detail = detail
 
 
+def _dir_is_writable(target: Path) -> bool:
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        probe = target / f".probe_{os.getpid()}"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
+
+
+def _resolve_writable_storage(db_path: Path, upload_dir: Path) -> tuple[Path, Path]:
+    db_cand = Path(db_path)
+    up_cand = Path(upload_dir)
+    db_writable = _dir_is_writable(db_cand.parent) and (not db_cand.exists() or os.access(db_cand, os.W_OK))
+    up_writable = _dir_is_writable(up_cand)
+    if db_writable and up_writable:
+        return db_cand, up_cand
+    fallback_root = Path(tempfile.gettempdir()) / "kometa_storage"
+    fallback_uploads = fallback_root / "uploads"
+    fallback_root.mkdir(parents=True, exist_ok=True)
+    fallback_uploads.mkdir(parents=True, exist_ok=True)
+    return fallback_root / db_cand.name, fallback_uploads
+
+
 class KometaDatabase:
     def __init__(self, db_path: Path, upload_dir: Path, secret_key: str):
-        self.db_path = Path(db_path)
-        self.upload_dir = Path(upload_dir)
+        resolved_db, resolved_uploads = _resolve_writable_storage(Path(db_path), Path(upload_dir))
+        self.db_path = resolved_db
+        self.upload_dir = resolved_uploads
         self.secret_key = secret_key
         self.lock = threading.RLock()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -325,9 +353,12 @@ class KometaDatabase:
 
     def _init_schema(self) -> None:
         with self.lock:
+            try:
+                self.conn.execute("PRAGMA journal_mode = WAL;")
+            except sqlite3.Error:
+                pass
             self.conn.executescript(
                 """
-                PRAGMA journal_mode = WAL;
                 PRAGMA foreign_keys = ON;
 
                 CREATE TABLE IF NOT EXISTS campus_units (
@@ -1643,7 +1674,8 @@ class KometaPreviewHandler(BaseHTTPRequestHandler):
             "http://127.0.0.1:3000",
             "http://localhost:8000",
             "http://127.0.0.1:8000",
-            "https://kometa.domain-utama",
+            "https://jaler.tail5fa615.ts.net",
+            "https://domain-frontend-vercel",
         }
         for env_key in ("FRONTEND_URL", "CORS_ALLOWED_ORIGINS", "CSRF_TRUSTED_ORIGINS"):
             for part in (os.environ.get(env_key) or "").split(","):
@@ -1830,6 +1862,9 @@ class KometaPreviewHandler(BaseHTTPRequestHandler):
             return vals[0] if vals else default
 
         try:
+            if raw_path in ("/health", "/healthz"):
+                self._send_json(200, {"status": "ok"})
+                return
             if raw_path.startswith("/api/"):
                 self._handle_api(raw_path, q1)
                 return
@@ -3705,24 +3740,35 @@ class KometaPreviewServer(ThreadingHTTPServer):
 
 
 def _try_django_runserver(port: int) -> bool:
-    if os.environ.get("KOMETA_FORCE_PREVIEW") == "1":
+    if os.environ.get("KOMETA_USE_DJANGO_RUNSERVER") != "1" or os.environ.get("KOMETA_FORCE_PREVIEW") == "1":
         return False
     try:
         import django  # noqa: F401
-    except ImportError:
-        return False
-    backend_dir = Path(__file__).resolve().parent
-    sys.path.insert(0, str(backend_dir))
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.local")
-    from django.core.management import execute_from_command_line
+        backend_dir = Path(__file__).resolve().parent
+        sys.path.insert(0, str(backend_dir))
+        os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
+        from django.core.management import execute_from_command_line
 
-    execute_from_command_line(["manage.py", "runserver", f"0.0.0.0:{port}", "--noreload"])
-    return True
+        execute_from_command_line(["manage.py", "runserver", f"0.0.0.0:{port}", "--noreload"])
+        return True
+    except Exception:
+        return False
+
+
+def _parse_env_port(default_port: int = 3000) -> int:
+    raw = (os.environ.get("PORT") or "").strip()
+    if not raw:
+        return default_port
+    try:
+        val = int(raw)
+        return val if val > 0 else default_port
+    except ValueError:
+        return default_port
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="KOMETA Python Backend & Static HTML/JS Runtime")
-    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "3000")))
+    parser.add_argument("--port", type=int, default=_parse_env_port(3000))
     parser.add_argument("--preview-only", action="store_true", help="Force Python stdlib SQLite preview server")
     args = parser.parse_args()
 
@@ -3730,7 +3776,7 @@ def main() -> None:
         return
 
     server = KometaPreviewServer(("0.0.0.0", args.port))
-    print(f"KOMETA Python server listening on http://localhost:{args.port} (SQLite preview mode)", flush=True)
+    print(f"KOMETA Python server listening on http://0.0.0.0:{args.port} (db: {server.kometa_db.db_path})", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

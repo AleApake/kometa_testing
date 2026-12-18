@@ -164,7 +164,7 @@ urlpatterns = [
     path("api/analytics/overview/", AnalyticsOverviewView.as_view(), name="analytics-overview"),
     path("api/analytics/export/pdf/", AnalyticsExportPDFView.as_view(), name="analytics-pdf"),
     path("api/analytics/export/xlsx/", AnalyticsExportXLSXView.as_view(), name="analytics-xlsx"),
-    # Public organization logos served safely even when DEBUG=False behind Cloudflare Tunnel.
+    # Public organization logos served safely even when DEBUG=False behind Tailscale Funnel.
     # Letter attachments stay strictly behind authenticated /api/letters/<slug>/attachments/<id>/download/.
     re_path(
         r"^media/org_logos/(?P<path>.*)$",

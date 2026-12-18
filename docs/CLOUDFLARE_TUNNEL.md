@@ -1,4 +1,6 @@
-# Panduan Cloudflare Named Tunnel (`cloudflared`) — Backend KOMETA Windows
+# [DEPRECATED / ARSIP] Panduan Cloudflare Named Tunnel (`cloudflared`) — Backend KOMETA Windows
+
+> **STATUS: TIDAK DIPAKAI (DEPRECATED).** Arsitektur ingress publik aktif KOMETA telah dimigrasikan ke **Tailscale Funnel** (`https://jaler.tail5fa615.ts.net/` -> `http://127.0.0.1:8000`). Lihat [`TAILSCALE_DEPLOYMENT.md`](TAILSCALE_DEPLOYMENT.md), [`TAILSCALE_TROUBLESHOOTING.md`](TAILSCALE_TROUBLESHOOTING.md), dan [`TAILSCALE_MIGRATION_AUDIT.md`](TAILSCALE_MIGRATION_AUDIT.md).
 
 Dokumen ini menjadi panduan standar penyambungan backend lokal **Python Django + Waitress (`127.0.0.1:8000`)** yang terhubung ke **XAMPP MariaDB 10.11 (`127.0.0.1:3307`)** ke frontend statis **Vercel (`https://kometa.DOMAIN-UTAMA`)** melalui **Cloudflare Named Tunnel (`https://api.kometa.DOMAIN-UTAMA`)**.
 

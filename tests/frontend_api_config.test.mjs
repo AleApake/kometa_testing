@@ -24,7 +24,7 @@ function resetGlobals(hostname, metaContent = '') {
   };
 }
 
-test('kometa-config.js resolves /api locally and https://api.kometa.DOMAIN-UTAMA/api in production', () => {
+test('kometa-config.js resolves /api locally and https://jaler.tail5fa615.ts.net/api in production', () => {
   const scriptSrc = fs.readFileSync(path.join(ROOT, 'frontend/assets/js/core/kometa-config.js'), 'utf8');
 
   const localSandbox = {
@@ -36,53 +36,57 @@ test('kometa-config.js resolves /api locally and https://api.kometa.DOMAIN-UTAMA
   assert.equal(localSandbox.KOMETA_CONFIG.apiBase, '/api');
 
   const prodSandbox = {
-    location: { hostname: 'kometa.DOMAIN-UTAMA' },
+    location: { hostname: 'DOMAIN-FRONTEND-VERCEL' },
     document: { querySelector: () => ({ getAttribute: () => '' }) },
   };
   prodSandbox.window = prodSandbox;
   vm.runInNewContext(scriptSrc, prodSandbox);
-  assert.equal(prodSandbox.KOMETA_CONFIG.apiBase, 'https://api.kometa.DOMAIN-UTAMA/api');
+  assert.equal(prodSandbox.KOMETA_CONFIG.apiBase, 'https://jaler.tail5fa615.ts.net/api');
 
   const overrideSandbox = {
     location: { hostname: 'preview.vercel.app' },
-    document: { querySelector: () => ({ getAttribute: () => 'https://tunnel-temp.example.com' }) },
+    document: { querySelector: () => ({ getAttribute: () => 'https://tunnel-temp.example.com/api/' }) },
   };
   overrideSandbox.window = overrideSandbox;
   vm.runInNewContext(scriptSrc, overrideSandbox);
   assert.equal(overrideSandbox.KOMETA_CONFIG.apiBase, 'https://tunnel-temp.example.com/api');
 });
 
-test('config.js matches local, production, and override API base rules', async () => {
+test('config.js matches local, production, and override API base rules without double /api/api/', async () => {
   const configMod = await import(`../frontend/assets/js/core/config.js?t=${Date.now()}`);
 
   resetGlobals('127.0.0.1', '');
   assert.equal(configMod.getApiBase(), '/api');
   assert.equal(configMod.getBackendOrigin(), '');
 
-  resetGlobals('kometa.DOMAIN-UTAMA', '');
-  assert.equal(configMod.getApiBase(), 'https://api.kometa.DOMAIN-UTAMA/api');
-  assert.equal(configMod.getBackendOrigin(), 'https://api.kometa.domain-utama');
+  resetGlobals('DOMAIN-FRONTEND-VERCEL', '');
+  assert.equal(configMod.getApiBase(), 'https://jaler.tail5fa615.ts.net/api');
+  assert.equal(configMod.getBackendOrigin(), 'https://jaler.tail5fa615.ts.net');
   assert.equal(
     configMod.resolveMediaSrc('/media/org_logos/himti.png'),
-    'https://api.kometa.domain-utama/media/org_logos/himti.png'
+    'https://jaler.tail5fa615.ts.net/media/org_logos/himti.png'
   );
 
-  resetGlobals('kometa.DOMAIN-UTAMA', '/api');
-  assert.equal(configMod.getApiBase(), 'https://api.kometa.DOMAIN-UTAMA/api');
+  resetGlobals('DOMAIN-FRONTEND-VERCEL', '/api');
+  assert.equal(configMod.getApiBase(), 'https://jaler.tail5fa615.ts.net/api');
 
-  resetGlobals('kometa.DOMAIN-UTAMA', 'https://custom-api.example.org/');
+  resetGlobals('DOMAIN-FRONTEND-VERCEL', 'https://custom-api.example.org/');
   assert.equal(configMod.getApiBase(), 'https://custom-api.example.org/api');
+
+  resetGlobals('DOMAIN-FRONTEND-VERCEL', 'https://jaler.tail5fa615.ts.net/api/');
+  assert.equal(configMod.getApiBase(), 'https://jaler.tail5fa615.ts.net/api');
+  assert.ok(!configMod.getApiBase().includes('/api/api'));
 });
 
 test('api.js handles 401 refresh, 403 forbidden without logout, 502/503 HTML proxy suppression, and network failure', async () => {
-  resetGlobals('kometa.DOMAIN-UTAMA', '');
+  resetGlobals('DOMAIN-FRONTEND-VERCEL', '');
   let calls = [];
   let redirectedTo = '';
   globalThis.window.location = {
-    hostname: 'kometa.DOMAIN-UTAMA',
+    hostname: 'DOMAIN-FRONTEND-VERCEL',
     pathname: '/dashboard.html',
     get href() {
-      return 'https://kometa.DOMAIN-UTAMA/dashboard.html';
+      return 'https://DOMAIN-FRONTEND-VERCEL/dashboard.html';
     },
     set href(val) {
       redirectedTo = val;
@@ -104,9 +108,9 @@ test('api.js handles 401 refresh, 403 forbidden without logout, 502/503 HTML pro
     (err) => err.status === 403 && err.message.includes('Hanya pejabat tahap aktif.')
   );
   assert.equal(redirectedTo, '');
-  assert.equal(calls[0], 'https://api.kometa.DOMAIN-UTAMA/api/letters/srt-1/decide/');
+  assert.equal(calls[0], 'https://jaler.tail5fa615.ts.net/api/letters/srt-1/decide/');
 
-  // 502 HTML Cloudflare page does not dump raw HTML into UI message
+  // 502 HTML proxy page does not dump raw HTML into UI message
   globalThis.fetch = async () =>
     new Response('<!DOCTYPE html><html><title>502 Bad Gateway</title></html>', {
       status: 502,
@@ -114,7 +118,11 @@ test('api.js handles 401 refresh, 403 forbidden without logout, 502/503 HTML pro
     });
   await assert.rejects(
     () => apiMod.api.health(),
-    (err) => err.status === 502 && !err.message.includes('<html>') && err.message.includes('HTTP 502')
+    (err) =>
+      err.status === 502 &&
+      !err.message.includes('<html>') &&
+      err.message.includes('HTTP 502') &&
+      err.message.includes('Tailscale Funnel')
   );
 
   // 503 sanitized JSON detail surfaces cleanly
@@ -155,6 +163,6 @@ test('api.js handles 401 refresh, 403 forbidden without logout, 502/503 HTML pro
   };
   await assert.rejects(
     () => apiMod.api.health(),
-    (err) => err.status === 0 && err.message.includes('Cloudflare Tunnel')
+    (err) => err.status === 0 && err.message.includes('Tailscale Funnel')
   );
 });
