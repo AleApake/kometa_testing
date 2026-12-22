@@ -12,6 +12,8 @@ if not os.environ.get("QR_HMAC_SECRET"):
     raise ImproperlyConfigured("QR_HMAC_SECRET must be set in production.")
 if not ADMIN_BOOTSTRAP_SECRET:
     raise ImproperlyConfigured("ADMIN_BOOTSTRAP_SECRET must be set in production.")
+if len(ADMIN_BOOTSTRAP_SECRET) < 32:
+    raise ImproperlyConfigured("ADMIN_BOOTSTRAP_SECRET must contain at least 32 characters in production.")
 
 if os.environ.get("DJANGO_TEST_SQLITE") == "1" or "sqlite" in DATABASES["default"]["ENGINE"]:
     raise ImproperlyConfigured("SQLite cannot be used with config.settings.production. Configure local MariaDB.")
