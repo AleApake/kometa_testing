@@ -1,6 +1,6 @@
 param(
     [string]$LocalHealthUrl = "http://127.0.0.1:8000/api/health/",
-    [string]$PublicHealthUrl = "https://jaler.tail5fa615.ts.net/api/health/",
+    [string]$PublicHealthUrl = "",
     [string]$DbHost = "",
     [int]$DbPort = 0,
     [int]$Retries = 5,
@@ -33,6 +33,15 @@ if (-not $DbHost) {
 }
 if ($DbPort -le 0) {
     $DbPort = if ($env:DB_PORT) { [int]$env:DB_PORT } elseif ($cfg["DB_PORT"]) { [int]$cfg["DB_PORT"] } else { 3307 }
+}
+if (-not $PublicHealthUrl) {
+    $BackendUrl = if ($env:BACKEND_URL) { $env:BACKEND_URL.Trim() } else { $cfg["BACKEND_URL"] }
+    if ($BackendUrl) {
+        $PublicHealthUrl = "$($BackendUrl.TrimEnd('/'))/api/health/"
+    } elseif (-not $SkipPublicCheck) {
+        Write-Error "BACKEND_URL belum diatur di backend/.env. Isi BACKEND_URL atau berikan -PublicHealthUrl; gunakan -SkipPublicCheck hanya untuk pemeriksaan lokal."
+        exit 1
+    }
 }
 
 function Test-TcpPort {
