@@ -149,7 +149,7 @@ class BootstrapAdminView(APIView):
                 {"detail": "Bootstrap Secret belum dikonfigurasi pada backend."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        if not supplied_secret or not hmac.compare_digest(supplied_secret, configured_secret):
+        if not supplied_secret or not hmac.compare_digest(supplied_secret.encode("utf-8"), configured_secret.encode("utf-8")):
             return Response(
                 {"detail": "Bootstrap Secret tidak valid."},
                 status=status.HTTP_403_FORBIDDEN,
