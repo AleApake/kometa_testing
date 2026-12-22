@@ -93,7 +93,7 @@ function startStaticFallbackServer(reason) {
     if (rawPath.startsWith("/api/")) {
       const payload = Buffer.from(
         JSON.stringify({
-          detail: "Backend Python/Django berjalan terpisah melalui Tailscale Funnel (https://jaler.tail5fa615.ts.net/api).",
+          detail: "Backend Python/Django berjalan terpisah melalui URL HTTPS Tailscale Funnel yang dikonfigurasi pemilik project.",
         })
       );
       res.writeHead(503, { "Content-Type": "application/json; charset=utf-8", "Content-Length": payload.length });

@@ -1,13 +1,13 @@
 # Panduan Deployment Frontend ke Vercel — KOMETA
 
-Frontend KOMETA dibangun dengan **HTML5 + CSS3 + Vanilla JavaScript (ES Modules)** murni (tanpa React, TypeScript, Vite, atau bundler) di folder `frontend/` dan di-deploy sebagai situs statis ke **Vercel** (`https://DOMAIN-FRONTEND-VERCEL`), sementara backend **Python Django + Waitress** & **XAMPP MariaDB 10.11** (`127.0.0.1:3307`) berjalan di Windows melalui **Tailscale Funnel (`https://jaler.tail5fa615.ts.net/`)**.
+Frontend KOMETA dibangun dengan **HTML5 + CSS3 + Vanilla JavaScript (ES Modules)** murni (tanpa React, TypeScript, Vite, atau bundler) di folder `frontend/` dan di-deploy sebagai situs statis ke **Vercel** (`https://YOUR-VERCEL-PROJECT.vercel.app`), sementara backend **Python Django + Waitress** & **XAMPP MariaDB 10.11** (`127.0.0.1:3307`) berjalan di Windows melalui **Tailscale Funnel (`https://YOUR-TAILSCALE-HOSTNAME.ts.net/`)**.
 
 ---
 
 ## 1. File Konfigurasi yang Tersedia
 
 - `frontend/vercel.json`: Konfigurasi statis murni (`framework: null`, `buildCommand: ""`, `outputDirectory: "."`, `cleanUrls: true`), rewrite rute sub-halaman agar refresh URL langsung bekerja tanpa `404`, serta header keamanan (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy: camera=(self)`).
-- `frontend/assets/js/core/kometa-config.js` & `frontend/assets/js/core/config.js`: Satu sumber konfigurasi API runtime global yang otomatis mengarah ke `https://jaler.tail5fa615.ts.net/api` di domain produksi dan `/api` di `localhost`/`127.0.0.1`.
+- `frontend/assets/js/core/kometa-config.js` & `frontend/assets/js/core/config.js`: Satu sumber konfigurasi API runtime global yang otomatis mengarah ke `https://YOUR-TAILSCALE-HOSTNAME.ts.net/api` di domain produksi dan `/api` di `localhost`/`127.0.0.1`.
 
 ---
 
@@ -20,7 +20,7 @@ Frontend KOMETA dibangun dengan **HTML5 + CSS3 + Vanilla JavaScript (ES Modules)
    - **Root Directory**: `frontend`
    - **Build Command**: *(kosongkan / `""`)*
    - **Output Directory**: `.`
-4. Pastikan `frontend/assets/js/core/kometa-config.js` mengarah ke `https://jaler.tail5fa615.ts.net/api` (otomatis untuk seluruh halaman non-lokal):
+4. Pastikan `frontend/assets/js/core/kometa-config.js` mengarah ke `https://YOUR-TAILSCALE-HOSTNAME.ts.net/api` (otomatis untuk seluruh halaman non-lokal):
    > **Dilarang** mengisi `localhost`, `127.0.0.1`, atau IP LAN (`192.168.x.x`) sebagai target API produksi Vercel!
    > Karena frontend statis murni tanpa bundler, browser tidak membaca `process.env` Vercel — perubahan URL API dilakukan pada satu sumber `kometa-config.js`/`config.js` atau override `<meta name="kometa-api-base">`.
 5. Klik **Deploy / Redeploy** di Vercel.
@@ -29,7 +29,7 @@ Frontend KOMETA dibangun dengan **HTML5 + CSS3 + Vanilla JavaScript (ES Modules)
 
 ## 3. Verifikasi Pasca-Deploy (Dari Jaringan/Perangkat Berbeda)
 
-1. Buka `https://DOMAIN-FRONTEND-VERCEL` (domain Vercel asli Anda) dari **smartphone** (data seluler, bukan Wi-Fi yang sama dengan server Windows).
+1. Buka `https://YOUR-VERCEL-PROJECT.vercel.app` (domain Vercel asli Anda) dari **smartphone** (data seluler, bukan Wi-Fi yang sama dengan server Windows).
 2. Periksa DevTools / perilaku halaman:
    - Halaman `/login.html` (atau **Setup Pertama Kali** pada database kosong) terbuka tanpa error `Failed to fetch` / CORS.
    - Uji login (cookie `HttpOnly` JWT persisten lintas refresh tanpa token di `localStorage`/`sessionStorage`), buat surat, unggah & unduh lampiran PDF, verifikasi QR di `/verifikasi`, serta refresh halaman pada sub-path seperti `/surat/daftar.html` atau `/admin/pengguna.html`.

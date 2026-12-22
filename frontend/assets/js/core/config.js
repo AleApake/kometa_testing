@@ -1,9 +1,11 @@
-export const PRODUCTION_API_BASE = 'https://jaler.tail5fa615.ts.net/api';
+// Jangan hardcode hostname Tailscale yang belum diverifikasi.
+// Untuk production (Vercel), atur URL backend melalui <meta name="kometa-api-base"> atau window.KOMETA_CONFIG.apiBase.
+export const PRODUCTION_API_BASE = '';
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '']);
 
 export function normalizeApiBase(raw) {
   const trimmed = (raw || '').trim().replace(/\/+$/, '');
-  if (!trimmed) return '/api';
+  if (!trimmed) return '';
   if (trimmed === '/api' || trimmed.endsWith('/api')) return trimmed;
   return `${trimmed}/api`;
 }
@@ -27,6 +29,10 @@ export function getApiBase() {
     return '/api';
   }
   return PRODUCTION_API_BASE;
+}
+
+export function isApiConfigured() {
+  return Boolean(getApiBase());
 }
 
 export function getBackendOrigin() {

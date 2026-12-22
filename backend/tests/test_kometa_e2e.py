@@ -30,16 +30,33 @@ class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
     """
 
     def _bootstrap_first_admin(self, email="admin.utama@budiluhur.ac.id", pw="AdminBaru!2026") -> APIClient:
+        from django.conf import settings as _dj_settings
+
         anon = APIClient()
         r_status = anon.get("/api/auth/bootstrap-status/")
         self.assertEqual(r_status.status_code, 200)
         self.assertTrue(r_status.data["needsAdminSetup"])
 
-        r_boot = anon.post(
-            "/api/auth/bootstrap-admin/",
-            {"full_name": "Administrator Utama KOMETA", "email": email, "password": pw},
-            format="json",
-        )
+        secret = getattr(_dj_settings, "ADMIN_BOOTSTRAP_SECRET", "")
+        if secret:
+            r_denied = anon.post(
+                "/api/auth/bootstrap-admin/",
+                {"full_name": "Unauthorized", "email": email, "password": pw},
+                format="json",
+            )
+            self.assertEqual(r_denied.status_code, 403)
+            r_boot = anon.post(
+                "/api/auth/bootstrap-admin/",
+                {"full_name": "Administrator Utama KOMETA", "email": email, "password": pw},
+                format="json",
+                HTTP_X_BOOTSTRAP_SECRET=secret,
+            )
+        else:
+            r_boot = anon.post(
+                "/api/auth/bootstrap-admin/",
+                {"full_name": "Administrator Utama KOMETA", "email": email, "password": pw},
+                format="json",
+            )
         self.assertEqual(r_boot.status_code, 201, r_boot.content)
 
         # Tokens must be delivered strictly in HttpOnly cookies, never in JSON body
@@ -599,11 +616,16 @@ class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
         self.assertGreaterEqual(len(r_aud.data), 1)
 
     def test_06_cookie_jwt_refresh_and_token_revocation(self):
+        from django.conf import settings as _dj_settings
+
         c = APIClient()
+        secret = getattr(_dj_settings, "ADMIN_BOOTSTRAP_SECRET", "")
+        extra = {"HTTP_X_BOOTSTRAP_SECRET": secret} if secret else {}
         r_boot = c.post(
             "/api/auth/bootstrap-admin/",
             {"full_name": "Admin Cookie", "email": "cookie@budiluhur.ac.id", "password": "CookiePass!2026"},
             format="json",
+            **extra,
         )
         self.assertEqual(r_boot.status_code, 201)
         self.assertNotIn("access", r_boot.data)

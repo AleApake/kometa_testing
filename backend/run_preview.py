@@ -1674,8 +1674,6 @@ class KometaPreviewHandler(BaseHTTPRequestHandler):
             "http://127.0.0.1:3000",
             "http://localhost:8000",
             "http://127.0.0.1:8000",
-            "https://jaler.tail5fa615.ts.net",
-            "https://domain-frontend-vercel",
         }
         for env_key in ("FRONTEND_URL", "CORS_ALLOWED_ORIGINS", "CSRF_TRUSTED_ORIGINS"):
             for part in (os.environ.get(env_key) or "").split(","):
@@ -2013,6 +2011,7 @@ class KometaPreviewHandler(BaseHTTPRequestHandler):
                         "adminCount": admin_count,
                         "userCount": user_count,
                         "authenticated": auth_user is not None,
+                        "bootstrapSecretRequired": bool((os.environ.get("ADMIN_BOOTSTRAP_SECRET") or "").strip()),
                     },
                 )
                 return
@@ -2022,6 +2021,14 @@ class KometaPreviewHandler(BaseHTTPRequestHandler):
                 if existing > 0:
                     raise ApiError(403, "Administrator awal sudah dikonfigurasi. Silakan masuk melalui form Login menggunakan akun Administrator Anda.")
                 body = self._read_json()
+                configured_bootstrap_secret = (os.environ.get("ADMIN_BOOTSTRAP_SECRET") or "").strip()
+                if configured_bootstrap_secret:
+                    provided_secret = (
+                        self.headers.get("X-Bootstrap-Secret")
+                        or str(body.get("bootstrap_secret") or "")
+                    ).strip()
+                    if not provided_secret or not hmac.compare_digest(provided_secret, configured_bootstrap_secret):
+                        raise ApiError(403, "Kode bootstrap Administrator tidak valid atau tidak disertakan.")
                 email = str(body.get("email") or "").strip().lower()
                 full_name = str(body.get("full_name") or "").strip()
                 pw = str(body.get("password") or "")

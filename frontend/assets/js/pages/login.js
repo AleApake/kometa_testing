@@ -27,6 +27,7 @@ async function main() {
   ensureToastRoot();
 
   let needsSetup = false;
+  let bootstrapSecretRequired = false;
   try {
     const st = await api.bootstrapStatus();
     if (st && st.authenticated) {
@@ -34,8 +35,10 @@ async function main() {
       return;
     }
     needsSetup = Boolean(st && st.needsAdminSetup);
+    bootstrapSecretRequired = Boolean(st && st.bootstrapSecretRequired);
   } catch {
     needsSetup = false;
+    bootstrapSecretRequired = false;
   }
 
   const root = document.getElementById('login-root');
@@ -51,6 +54,7 @@ async function main() {
     adminEmail: '',
     adminPassword: '',
     adminPasswordConfirm: '',
+    bootstrapSecret: '',
   };
 
   function render() {
@@ -121,6 +125,14 @@ async function main() {
                       </div>
                     </div>
                     ${
+                      bootstrapSecretRequired
+                        ? `<div class="field">
+                             <label for="setup-secret">Kode Bootstrap Admin <span class="req">*</span></label>
+                             <input id="setup-secret" type="password" autocomplete="off" class="input ${errorMsg ? 'invalid' : ''}" placeholder="Sesuai ADMIN_BOOTSTRAP_SECRET pada server" value="${escapeHtml(state.bootstrapSecret)}" />
+                           </div>`
+                        : ''
+                    }
+                    ${
                       errorMsg
                         ? `<div class="f-err" role="alert" style="margin-bottom:16px">${iconSvg('err', 15)}<span>${escapeHtml(errorMsg)}</span></div>`
                         : ''
@@ -168,10 +180,12 @@ async function main() {
       const eEl = document.getElementById('setup-email');
       const pEl = document.getElementById('setup-pass');
       const p2El = document.getElementById('setup-pass2');
+      const secEl = document.getElementById('setup-secret');
       nEl?.addEventListener('input', (ev) => { state.adminName = ev.target.value; });
       eEl?.addEventListener('input', (ev) => { state.adminEmail = ev.target.value; });
       pEl?.addEventListener('input', (ev) => { state.adminPassword = ev.target.value; });
       p2El?.addEventListener('input', (ev) => { state.adminPasswordConfirm = ev.target.value; });
+      secEl?.addEventListener('input', (ev) => { state.bootstrapSecret = ev.target.value; });
 
       document.getElementById('bootstrap-form')?.addEventListener('submit', async (ev) => {
         ev.preventDefault();
@@ -196,14 +210,23 @@ async function main() {
           render();
           return;
         }
+        if (bootstrapSecretRequired && !state.bootstrapSecret.trim()) {
+          errorMsg = 'Kode bootstrap Administrator wajib diisi.';
+          render();
+          return;
+        }
         submitting = true;
         render();
         try {
-          await api.bootstrapAdmin({
+          const payload = {
             full_name: state.adminName.trim(),
             email: state.adminEmail.trim().toLowerCase(),
             password: state.adminPassword,
-          });
+          };
+          if (bootstrapSecretRequired) {
+            payload.bootstrap_secret = state.bootstrapSecret.trim();
+          }
+          await api.bootstrapAdmin(payload);
           toast('Administrator pertama berhasil dibuat', 'ok', 'Silakan mulai konfigurasi sistem dari nol.');
           window.location.href = '/dashboard.html';
         } catch (err) {

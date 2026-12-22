@@ -1,73 +1,58 @@
 # Audit Migrasi Cloudflare Tunnel ke Tailscale Funnel — KOMETA
 
-Dokumen ini mencatat hasil audit seluruh referensi **Cloudflare / `cloudflared` / `trycloudflare` / domain lama (`api.kometa.DOMAIN-UTAMA`, `kometa.DOMAIN-UTAMA`) / Vercel URL** pada repository KOMETA sebelum dan sesudah migrasi ke **Tailscale Funnel** (`https://jaler.tail5fa615.ts.net/` -> `http://127.0.0.1:8000`).
+Dokumen ini mencatat hasil audit menyeluruh dan status akhir migrasi **KOMETA** dari **Cloudflare Tunnel (`cloudflared`)** ke **Tailscale Funnel** (aktivasi manual oleh pemilik proyek, tanpa hostname Tailscale yang di-hardcode).
 
-**Prinsip Audit:**
-- Tidak dilakukan find-and-replace membabi buta.
-- Setiap kemunculan dikategorikan berdasarkan fungsi aktualnya.
-- File template/skrip/dokumentasi Cloudflare lama **tidak dihapus sembarangan**, melainkan ditandai sebagai arsip/deprecated agar jejak keputusan tetap jelas dan tidak ada ketergantungan runtime aktif ke Cloudflare.
-- Domain frontend Vercel tidak direkayasa; seluruh konfigurasi produksi memakai placeholder eksplisit `https://DOMAIN-FRONTEND-VERCEL` (atau `https://frontend.example.com` khusus pada job CI terisolasi).
-- Konfigurasi XAMPP MariaDB 10.11 (`DB_NAME=kometa_db`, `DB_USER=kometa_django`, `DB_HOST=127.0.0.1`, `DB_PORT=3307`) dipertahankan tanpa perubahan dan **tidak pernah diekspos** melalui Tailscale Funnel.
-
----
-
-## Ringkasan Hasil Audit (35 File Ditemukan pada Pencarian Awal)
-
-| # | File | Kategori Awal | Tindakan Migrasi | Status Akhir |
-| :- | :--- | :--- | :--- | :--- |
-| 1 | `frontend/assets/js/core/kometa-config.js` | **Aktif (URL lama)** | `PRODUCTION_API_BASE` diubah dari `https://api.kometa.DOMAIN-UTAMA/api` ke `https://jaler.tail5fa615.ts.net/api` (tetap `/api` untuk `localhost`/`127.0.0.1`, normalisasi mencegah `/api/api/`). | **Dimigrasikan** |
-| 2 | `frontend/assets/js/core/config.js` | **Aktif (URL lama)** | `PRODUCTION_API_BASE` diubah dari `https://api.kometa.DOMAIN-UTAMA/api` ke `https://jaler.tail5fa615.ts.net/api`. | **Dimigrasikan** |
-| 3 | `frontend/services/api.js` | **Aktif (pesan error user)** | Pesan error HTTP `502` dan kegagalan jaringan diubah dari `Cloudflare Tunnel` ke `Tailscale Funnel`. | **Dimigrasikan** |
-| 4 | `backend/.env.example` | **Aktif (template env)** | Diperbarui ke `BACKEND_URL=https://jaler.tail5fa615.ts.net`, `ALLOWED_HOSTS=localhost,127.0.0.1,jaler.tail5fa615.ts.net`, `FRONTEND_URL=https://DOMAIN-FRONTEND-VERCEL`, `CORS_ALLOWED_ORIGINS=https://DOMAIN-FRONTEND-VERCEL`, `CSRF_TRUSTED_ORIGINS=https://DOMAIN-FRONTEND-VERCEL,https://jaler.tail5fa615.ts.net`. `DB_PORT=3307` tetap. | **Dimigrasikan** |
-| 5 | `.env.example` | **Komentar referensi** | Referensi komentar baris 16 diubah dari Cloudflare Named Tunnel ke Tailscale Funnel (`docs/TAILSCALE_DEPLOYMENT.md`). | **Dimigrasikan** |
-| 6 | `backend/config/settings/base.py` | **Aktif (default `FRONTEND_URL`)** | Default `FRONTEND_URL` diubah dari `https://kometa.DOMAIN-UTAMA` menjadi `""` agar tidak memasukkan domain fiktif ke `CORS_ALLOWED_ORIGINS`/`CSRF_TRUSTED_ORIGINS` saat variabel env belum diset. `ALLOWED_HOSTS` tetap otomatis membaca hostname dari `BACKEND_URL`. | **Dimigrasikan** |
-| 7 | `backend/config/settings/production.py` | **Komentar & pesan error** | Pesan `ImproperlyConfigured` dan komentar terminasi TLS diubah dari `Cloudflare Tunnel` ke `Tailscale Funnel`. `SECURE_SSL_REDIRECT` tetap `False` secara default. | **Dimigrasikan** |
-| 8 | `backend/config/urls.py` | **Komentar** | Komentar route `/media/org_logos/` diubah dari `Cloudflare Tunnel` ke `Tailscale Funnel`. | **Dimigrasikan** |
-| 9 | `backend/run_preview.py` | **Aktif (allowlist origin preview)** | `_allowed_cookie_origins()` diperbarui agar mengizinkan `https://jaler.tail5fa615.ts.net` dan `https://domain-frontend-vercel` (selain membaca env `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`). | **Dimigrasikan** |
-| 10 | `server.mjs` | **Aktif (fallback JSON 503)** | Pesan JSON `503` pada static fallback server diubah dari Cloudflare Named Tunnel ke Tailscale Funnel (`https://jaler.tail5fa615.ts.net/api`). | **Dimigrasikan** |
-| 11 | `deployment/windows/start-all.ps1` | **Aktif (orkestrator Windows)** | Default `PublicHealthUrl` diubah ke `https://jaler.tail5fa615.ts.net/api/health/`, langkah `[5/6]` diubah memanggil `backend/scripts/start_tailscale_funnel.ps1` (tidak lagi memanggil `cloudflared`). | **Dimigrasikan** |
-| 12 | `deployment/windows/health-check.ps1` | **Aktif (health check Windows)** | Default `PublicHealthUrl` diubah ke `https://jaler.tail5fa615.ts.net/api/health/`, ditambahkan switch `-CheckTailscale`, label output diperbarui ke `Tailscale Funnel HTTPS`, switch lama `-CheckCloudflareService` dipertahankan opsional agar tidak memutus skrip lama pengguna. | **Dimigrasikan** |
-| 13 | `.github/workflows/ci.yml` | **Aktif (CI env)** | `BACKEND_URL` diubah ke `https://jaler.tail5fa615.ts.net`, `ALLOWED_HOSTS` ke `localhost,127.0.0.1,jaler.tail5fa615.ts.net`, `FRONTEND_URL`/`CORS_ALLOWED_ORIGINS` ke `https://frontend.example.com` (RFC placeholder non-fiktif), `CSRF_TRUSTED_ORIGINS` ke keduanya. `DB_PORT: "3307"` tetap. | **Dimigrasikan** |
-| 14 | `tests/frontend_api_config.test.mjs` | **Test** | Assertion diperbarui ke `https://jaler.tail5fa615.ts.net/api`, pencegahan double `/api/api/`, dan pesan error `Tailscale Funnel`. | **Dimigrasikan** |
-| 15 | `backend/tests/test_preview_server.py` | **Test** | Origin uji lintas-domain diperbarui ke `https://DOMAIN-FRONTEND-VERCEL` (dan verifikasi cookie `HttpOnly; SameSite=None; Secure`). | **Dimigrasikan** |
-| 16 | `backend/tests/test_kometa_e2e.py` | **Test** | Origin uji lintas-domain menggunakan `getattr(settings, "FRONTEND_URL", "") or "https://frontend.example.com"` (sesuai env CI tanpa hardcode domain lama). | **Dimigrasikan** |
-| 17 | `README.md` | **Dokumentasi** | Diperbarui ke arsitektur Tailscale Funnel + tautan ke `docs/TAILSCALE_DEPLOYMENT.md`, `docs/TAILSCALE_TROUBLESHOOTING.md`, dan `docs/TAILSCALE_MIGRATION_AUDIT.md`. | **Diperbarui** |
-| 18 | `KOMETA_DEPLOYMENT_CHECKLIST.md` | **Dokumentasi** | Checklist diperbarui ke Tailscale Funnel (`https://jaler.tail5fa615.ts.net/api/health/`). | **Diperbarui** |
-| 19 | `docs/deployment_vercel.md` | **Dokumentasi** | Diperbarui ke integrasi Vercel <-> Tailscale Funnel. | **Diperbarui** |
-| 20 | `docs/troubleshooting.md` | **Dokumentasi** | Diperbarui dengan rujukan ke `docs/TAILSCALE_TROUBLESHOOTING.md`. | **Diperbarui** |
-| 21 | `docs/environment_variables.md` | **Dokumentasi** | Diperbarui ke `BACKEND_URL=https://jaler.tail5fa615.ts.net` dan `FRONTEND_URL=https://DOMAIN-FRONTEND-VERCEL`. | **Diperbarui** |
-| 22 | `docs/installation.md` | **Dokumentasi** | Diperbarui ke prasyarat Tailscale CLI & skrip `backend/scripts/start_kometa.ps1` + `start_tailscale_funnel.ps1`. | **Diperbarui** |
-| 23 | `docs/DEPLOYMENT_READINESS.md` | **Dokumentasi** | Diperbarui ke status kesiapan arsitektur Tailscale Funnel. | **Diperbarui** |
-| 24 | `docs/TECHNOLOGY_MIGRATION.md` | **Dokumentasi** | Diperbarui ke arsitektur deployment Tailscale Funnel. | **Diperbarui** |
-| 25 | `docs/testing_documentation.md` | **Dokumentasi** | Diperbarui ke pengujian Tailscale Funnel + Vercel. | **Diperbarui** |
-| 26 | `docs/PROTOTYPE14_FIDELITY_AUDIT.md` | **Dokumentasi** | Diperbarui URL API produksi ke `https://jaler.tail5fa615.ts.net/api`. | **Diperbarui** |
-| 27 | `docs/FEATURE_GAP_ANALYSIS.md` | **Dokumentasi** | Diperbarui catatan baris J.1 dari Cloudflare Named Tunnel ke Tailscale Funnel. | **Diperbarui** |
-| 28 | `backend/cloudflared-config.example.yml` | **Tidak dipakai (legacy template)** | Tidak dipanggil oleh kode runtime maupun skrip startup. Dipertahankan sebagai arsip referensi lama. | **Legacy / Tidak Dipakai** |
-| 29 | `deployment/cloudflare/README.md` | **Tidak dipakai (legacy docs)** | Diberi banner **DEPRECATED / ARSIP** yang mengarahkan pembaca ke `docs/TAILSCALE_DEPLOYMENT.md`. | **Deprecated (Arsip)** |
-| 30 | `deployment/cloudflare/tunnel-config.example.yml` | **Tidak dipakai (legacy template)** | Dipertahankan sebagai arsip lama (tidak dirujuk runtime/startup). | **Legacy / Tidak Dipakai** |
-| 31 | `deployment/windows/install-cloudflare-service.ps1` | **Tidak dipakai (legacy script)** | Tidak lagi dipanggil oleh `start-all.ps1`. Dipertahankan sementara bila suatu saat ingin kembali memakai Cloudflare. | **Legacy / Tidak Dipakai** |
-| 32 | `deployment/windows/start-cloudflare.ps1` | **Tidak dipakai (legacy script)** | Tidak lagi dipanggil oleh `start-all.ps1`. Dipertahankan sebagai arsip. | **Legacy / Tidak Dipakai** |
-| 33 | `deployment/windows/stop-cloudflare.ps1` | **Tidak dipakai (legacy script)** | Tidak lagi dipanggil oleh skrip startup aktif. Dipertahankan sebagai arsip. | **Legacy / Tidak Dipakai** |
-| 34 | `docs/CLOUDFLARE_TUNNEL.md` | **Tidak dipakai (legacy docs)** | Arsip panduan Cloudflare lama (diberi banner deprecated di bagian atas). | **Deprecated (Arsip)** |
-| 35 | `docs/deployment_cloudflare_tunnel.md` | **Tidak dipakai (legacy docs)** | Arsip panduan Cloudflare lama (diberi banner deprecated di bagian atas). | **Deprecated (Arsip)** |
+- **Arsitektur Target**:
+  - Frontend: HTML5 + CSS3 + Vanilla JavaScript statis (tanpa React/TypeScript/Vite) di **Vercel** (`https://YOUR-VERCEL-PROJECT.vercel.app`)
+  - Backend: Python + Django 5.2 + DRF + Waitress lokal pada `127.0.0.1:8000`
+  - Database: XAMPP MariaDB 10.11 lokal pada `127.0.0.1:3307` (`DB_NAME=kometa_db`, `DB_USER=kometa_django`, tidak diekspos publik)
+  - Ingress Publik: Tailscale Funnel (`https://YOUR-TAILSCALE-HOSTNAME.ts.net` -> `http://127.0.0.1:8000`, hanya diaktifkan manual oleh pemilik proyek)
 
 ---
 
-## File Baru yang Ditambahkan untuk Tailscale Funnel
+## 1. Klasifikasi Temuan Cloudflare & Artefak Lama
 
-- `backend/scripts/start_kometa.ps1` — Skrip startup backend Windows (cek Python/venv, baca `.env` tanpa membocorkan secret, cek MariaDB `DB_PORT`/3307, cek port `8000`, Django check, Waitress, verifikasi `/api/health/`).
-- `backend/scripts/start_tailscale_funnel.ps1` — Skrip aktivasi & verifikasi Tailscale Funnel (cek CLI, status, hindari menimpa konfigurasi Serve lain, aktifkan `--bg 8000`, baca URL aktual dari CLI tanpa menebak/tanpa auth key, verifikasi `/api/health/`).
-- `docs/TAILSCALE_MIGRATION_AUDIT.md` — Dokumen audit ini.
-- `docs/TAILSCALE_DEPLOYMENT.md` — Panduan deployment end-to-end Rp0 (Windows + XAMPP MariaDB 10.11 + Waitress + Tailscale Funnel + Vercel).
-- `docs/TAILSCALE_TROUBLESHOOTING.md` — Panduan penanganan error `502 Bad Gateway`, `Connection closed unexpectedly`, `No serve config`, CORS/CSRF/Cookie, MariaDB `3307`, dan pemulihan pasca-reboot.
+| Kategori | Item / File | Status Akhir | Keterangan |
+| :--- | :--- | :--- | :--- |
+| **1. Dihapus (tidak terpakai)** | `backend/cloudflared-config.example.yml` | **Deleted** | Template konfigurasi `cloudflared` tidak lagi dipakai oleh runtime maupun skrip startup. |
+| **1. Dihapus (tidak terpakai)** | `deployment/cloudflare/README.md` | **Deleted** | Dokumentasi Cloudflare Tunnel usang (direktori `deployment/cloudflare/` turut dihapus). |
+| **1. Dihapus (tidak terpakai)** | `deployment/cloudflare/tunnel-config.example.yml` | **Deleted** | Template tunnel lama tidak digunakan. |
+| **1. Dihapus (tidak terpakai)** | `deployment/windows/install-cloudflare-service.ps1` | **Deleted** | Instalasi Windows Service `cloudflared` tidak dipakai lagi. |
+| **1. Dihapus (tidak terpakai)** | `deployment/windows/start-cloudflare.ps1` | **Deleted** | Startup `cloudflared` lama tidak dipakai lagi. |
+| **1. Dihapus (tidak terpakai)** | `deployment/windows/stop-cloudflare.ps1` | **Deleted** | Stop `cloudflared` lama tidak dipakai lagi. |
+| **1. Dihapus (tidak terpakai)** | `docs/CLOUDFLARE_TUNNEL.md` | **Deleted** | Panduan Cloudflare lama digantikan `docs/tailscale-setup-guide.md`. |
+| **1. Dihapus (tidak terpakai)** | `docs/deployment_cloudflare_tunnel.md` | **Deleted** | Panduan deployment Cloudflare lama digantikan `docs/tailscale-setup-guide.md`. |
+| **1. Dihapus (flag skrip)** | Switch `-CheckCloudflareService` di `deployment/windows/health-check.ps1` | **Deleted** | Digantikan pengecekan Tailscale dan parameter `-PublicHealthUrl` eksplisit. |
+| **2. Diganti dengan Tailscale / Konfigurasi Netral** | `frontend/assets/js/core/kometa-config.js`, `frontend/assets/js/core/config.js` | **Migrated** | Hostname hardcoded (`jaler.tail5fa615.ts.net`) dihapus. `PRODUCTION_API_BASE` diset `''` (fail-loud pada host non-lokal bila belum dikonfigurasi lewat `<meta name="kometa-api-base">` atau `window.KOMETA_CONFIG.apiBase`). |
+| **2. Diganti dengan Tailscale / Konfigurasi Netral** | `frontend/services/api.js` | **Migrated** | Pesan error `502`/jaringan mengacu ke Tailscale Funnel; melempar `ApiError` eksplisit bila `getApiBase()` kosong. |
+| **2. Diganti dengan Tailscale / Konfigurasi Netral** | `backend/.env.example`, `.github/workflows/ci.yml` | **Migrated** | Seluruh contoh URL memakai placeholder netral (`YOUR-TAILSCALE-HOSTNAME.ts.net`, `YOUR-VERCEL-PROJECT.vercel.app`, `https://backend.example.com` di CI). `DB_PORT=3307` tetap. |
+| **2. Diganti dengan Tailscale / Konfigurasi Netral** | `backend/config/settings/production.py`, `backend/config/urls.py` | **Migrated** | Komentar & pesan error TLS mengacu ke Tailscale Funnel; `SECURE_SSL_REDIRECT` tetap `False`. |
+| **2. Diganti dengan Tailscale / Konfigurasi Netral** | `server.mjs`, `backend/run_preview.py` | **Migrated** | Menghapus hostname hardcoded dari fallback `503` dan `_allowed_cookie_origins()`. |
+| **2. Diganti dengan Tailscale / Konfigurasi Netral** | `deployment/windows/start-all.ps1`, `health-check.ps1`, `backend/scripts/start_kometa.ps1`, `start_tailscale_funnel.ps1` | **Migrated** | `start-all.ps1` **tidak** mengaktifkan Funnel otomatis. `start_tailscale_funnel.ps1` mewajibkan `-ConfirmEnable` eksplisit. |
+| **3. Dipertahankan** | Arsitektur Django 5.2 + DRF + MariaDB 10.11 (`127.0.0.1:3307`) + Vanilla HTML/CSS/JS + Prototype14 | **Retained** | Tidak ada migrasi ke React/TS/Vite/Node backend dan tidak ada redesign UI/UX. |
+| **3. Dipertahankan** | Allowlist & batas ukuran upload file (`letters/views.py` 10 MB, `organizations/views.py` 2 MB) | **Retained** | Sudah tervalidasi aman di backend. |
+| **4. Memerlukan Tindakan Manual Pemilik** | Aktivasi `tailscale up` & `tailscale funnel --bg 8000` (atau `start_tailscale_funnel.ps1 -ConfirmEnable`), konfigurasi `backend/.env`, migrasi MariaDB `3307`, deployment Vercel, dan uji cookie lintas situs | **Manual** | Lihat `docs/tailscale-setup-guide.md` dan checklist manual deployment. |
 
 ---
 
-## Verifikasi Tidak Ada Ketergantungan Aktif Cloudflare
+## 2. Hardening Keamanan Tambahan
 
-Setelah migrasi:
-- **Frontend (`frontend/`)**: 0 referensi aktif ke Cloudflare / `api.kometa.DOMAIN-UTAMA` / `trycloudflare`.
-- **Backend aktif (`backend/config/`, `backend/apps/`, `backend/run_preview.py`, `backend/.env.example`)**: 0 referensi aktif ke Cloudflare.
-- **Startup utama Windows (`backend/scripts/start_kometa.ps1`, `backend/scripts/start_tailscale_funnel.ps1`, `deployment/windows/start-all.ps1`)**: 0 ketergantungan ke `cloudflared`.
-- **CI (`.github/workflows/ci.yml`)**: 0 referensi ke Cloudflare atau `api.kometa.DOMAIN-UTAMA`.
-- **MariaDB**: tetap `127.0.0.1:3307` (`kometa_db`, `kometa_django`) dan tidak diekspos ke internet.
+1. **Penghapusan Hostname Hardcoded**: Seluruh kemunculan `jaler.tail5fa615.ts.net` telah dihapus dari runtime, config, CI, test, dan dokumentasi; digantikan placeholder netral `YOUR-TAILSCALE-HOSTNAME.ts.net`.
+2. **Proteksi Bootstrap Admin (`ADMIN_BOOTSTRAP_SECRET`)**:
+   - `backend/config/settings/base.py` menambahkan `ADMIN_BOOTSTRAP_SECRET` (default kosong).
+   - `BootstrapStatusView` hanya mengembalikan flag boolean `bootstrapSecretRequired` (tanpa nilai rahasia).
+   - `BootstrapAdminView` memverifikasi secret melalui `hmac.compare_digest` (header `X-Bootstrap-Secret` atau field `bootstrap_secret`). Saat `DEBUG=False` dan `ADMIN_BOOTSTRAP_SECRET` belum dikonfigurasi, bootstrap via HTTP ditolak `403`.
+   - `frontend/assets/js/pages/login.js` menampilkan kolom `bootstrap_secret` **hanya** saat `bootstrapSecretRequired === true`.
+3. **Minimalisasi Payload `/api/health/`**: `HealthCheckView` tidak lagi mengekspos field `engine` (hanya `{"status": "ok", "database": true}`).
+4. **Opt-in `USE_X_FORWARDED_HOST`**: Default diubah ke `False` di `backend/config/settings/base.py` agar header proxy tidak dipercaya tanpa konfigurasi eksplisit.
+5. **Analisis Risiko Third-Party Cookie (`*.vercel.app` ↔ `*.ts.net`)**: Dokumentasi `docs/tailscale-setup-guide.md` mencatat bahwa cookie `HttpOnly; SameSite=None; Secure` lintas situs dapat diblokir di Safari ITP / Firefox ETP / mode Incognito ketat — wajib diuji nyata di browser sebelum produksi.
+
+---
+
+## 3. Verifikasi Otomatis
+
+- `grep` repo (di luar file audit ini) mengonfirmasi **0** referensi aktif ke `jaler.tail5fa615`, `cloudflared`, `trycloudflare`, `deployment/cloudflare`, `CheckCloudflareService`, maupun `resp.engine`.
+- `node --test tests/frontend_api_config.test.mjs` — **PASS (3/3)**.
+- `KOMETA_QUIET_LOG=1 python3 -m unittest discover -s backend/tests -p "test_preview*.py" -v` — **PASS (4/4)**.
+- `python3 -m unittest backend/tests/test_check_mariadb.py -v` — **PASS (5/5)**.
+- `compile_applet` & `lint_applet` — **PASS (0 errors)**.

@@ -1,6 +1,6 @@
 # Panduan Troubleshooting Tailscale Funnel & KOMETA
 
-Dokumen ini membahas penyebab dan langkah perbaikan cepat untuk masalah umum pada arsitektur **Vercel -> Tailscale Funnel (`https://jaler.tail5fa615.ts.net/`) -> Waitress Django (`127.0.0.1:8000`) -> XAMPP MariaDB 10.11 (`127.0.0.1:3307`)**.
+Dokumen ini membahas penyebab dan langkah perbaikan cepat untuk masalah umum pada arsitektur **Vercel -> Tailscale Funnel (`https://YOUR-TAILSCALE-HOSTNAME.ts.net/`) -> Waitress Django (`127.0.0.1:8000`) -> XAMPP MariaDB 10.11 (`127.0.0.1:3307`)**.
 
 ---
 
@@ -52,7 +52,7 @@ Get-Content backend\logs\waitress.err.log -Tail 40
    ```powershell
    tailscale funnel status
    ```
-   Harus muncul `https://jaler.tail5fa615.ts.net (Funnel on)` dan `proxy http://127.0.0.1:8000`.
+   Harus muncul `https://YOUR-TAILSCALE-HOSTNAME.ts.net (Funnel on)` dan `proxy http://127.0.0.1:8000`.
 
 ---
 
@@ -111,11 +111,11 @@ cd backend
 
 1. Pastikan `backend\.env` cocok persis dengan URL Vercel dan Tailscale Funnel (**tanpa trailing `/`**):
    ```env
-   FRONTEND_URL=https://DOMAIN-FRONTEND-VERCEL
-   BACKEND_URL=https://jaler.tail5fa615.ts.net
-   ALLOWED_HOSTS=localhost,127.0.0.1,jaler.tail5fa615.ts.net
-   CORS_ALLOWED_ORIGINS=https://DOMAIN-FRONTEND-VERCEL
-   CSRF_TRUSTED_ORIGINS=https://DOMAIN-FRONTEND-VERCEL,https://jaler.tail5fa615.ts.net
+   FRONTEND_URL=https://YOUR-VERCEL-PROJECT.vercel.app
+   BACKEND_URL=https://YOUR-TAILSCALE-HOSTNAME.ts.net
+   ALLOWED_HOSTS=localhost,127.0.0.1,YOUR-TAILSCALE-HOSTNAME.ts.net
+   CORS_ALLOWED_ORIGINS=https://YOUR-VERCEL-PROJECT.vercel.app
+   CSRF_TRUSTED_ORIGINS=https://YOUR-VERCEL-PROJECT.vercel.app,https://YOUR-TAILSCALE-HOSTNAME.ts.net
    ```
 2. Pastikan `SECURE_SSL_REDIRECT=False` (default `config/settings/production.py`) agar preflight `OPTIONS` tidak di-redirect oleh Django.
 3. Restart Waitress setelah mengubah `backend\.env`:
@@ -157,5 +157,5 @@ Jalankan berurutan setelah Windows menyala kembali:
    .\deployment\windows\start-all.ps1
    ```
 4. Verifikasi akhir dari browser HP menggunakan jaringan seluler:
-   - API Health: `https://jaler.tail5fa615.ts.net/api/health/`
-   - Frontend Vercel: `https://DOMAIN-FRONTEND-VERCEL`
+   - API Health: `https://YOUR-TAILSCALE-HOSTNAME.ts.net/api/health/`
+   - Frontend Vercel: `https://YOUR-VERCEL-PROJECT.vercel.app`

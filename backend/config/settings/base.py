@@ -25,6 +25,7 @@ def _origin(url: str) -> str:
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or secrets.token_urlsafe(50)
 JWT_SECRET = os.environ.get("JWT_SECRET") or SECRET_KEY
 QR_HMAC_SECRET = os.environ.get("QR_HMAC_SECRET") or secrets.token_urlsafe(32)
+ADMIN_BOOTSTRAP_SECRET = os.environ.get("ADMIN_BOOTSTRAP_SECRET", "").strip()
 
 DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 
@@ -37,7 +38,8 @@ if BACKEND_URL:
     if _backend_host and _backend_host not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(_backend_host)
 
-USE_X_FORWARDED_HOST = True
+# Only trust X-Forwarded-Host when explicitly enabled behind a single local proxy (Tailscale Funnel on 127.0.0.1:8000).
+USE_X_FORWARDED_HOST = os.environ.get("USE_X_FORWARDED_HOST", "False").lower() == "true"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 INSTALLED_APPS = [

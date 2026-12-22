@@ -1,10 +1,13 @@
 (function (global) {
-  var PRODUCTION_API_BASE = 'https://jaler.tail5fa615.ts.net/api';
+  // Jangan hardcode hostname Tailscale yang belum diverifikasi.
+  // Pada domain produksi (Vercel), isi URL backend melalui window.KOMETA_CONFIG.apiBase
+  // atau <meta name="kometa-api-base" content="https://<hostname-funnel-anda>.ts.net/api" />.
+  var PRODUCTION_API_BASE = '';
   var LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '']);
 
   function normalizeApiBase(raw) {
     var trimmed = String(raw || '').trim().replace(/\/+$/, '');
-    if (!trimmed) return '/api';
+    if (!trimmed) return '';
     if (trimmed === '/api' || trimmed.endsWith('/api')) return trimmed;
     return trimmed + '/api';
   }

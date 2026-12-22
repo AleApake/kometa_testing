@@ -290,56 +290,57 @@ class KometaPreviewTests(unittest.TestCase):
         self.assertEqual(st, 401)
 
     def test_origin_security_parallel_snapshot_revisi_reject_and_supersedes(self) -> None:
-        admin_cli, admin_jar = self._new_client()
+        with unittest.mock.patch.dict("os.environ", {"FRONTEND_URL": "https://frontend.example.com"}, clear=False):
+            admin_cli, admin_jar = self._new_client()
 
-        # Bootstrap Admin over local HTTP (browser/client stores HttpOnly cookies)
-        st, hdrs, _ = self._req(
-            admin_cli,
-            "POST",
-            "/api/auth/bootstrap-admin/",
-            {"email": "admin@budiluhur.ac.id", "full_name": "Admin KOMETA", "password": "Password123!"},
-            headers={"Origin": "https://DOMAIN-FRONTEND-VERCEL"},
-        )
-        self.assertEqual(st, 201)
-        self.assertEqual(hdrs.get("Access-Control-Allow-Origin"), "https://DOMAIN-FRONTEND-VERCEL")
-        self.assertIn("kometa_access", {c.name for c in admin_jar})
+            # Bootstrap Admin over local HTTP (browser/client stores HttpOnly cookies)
+            st, hdrs, _ = self._req(
+                admin_cli,
+                "POST",
+                "/api/auth/bootstrap-admin/",
+                {"email": "admin@budiluhur.ac.id", "full_name": "Admin KOMETA", "password": "Password123!"},
+                headers={"Origin": "https://frontend.example.com"},
+            )
+            self.assertEqual(st, 201)
+            self.assertEqual(hdrs.get("Access-Control-Allow-Origin"), "https://frontend.example.com")
+            self.assertIn("kometa_access", {c.name for c in admin_jar})
 
-        # Verify HTTPS X-Forwarded-Proto issues HttpOnly; SameSite=None; Secure cookies
-        https_cli, https_jar = self._new_client()
-        st, _, _ = self._req(
-            https_cli,
-            "POST",
-            "/api/auth/login/",
-            {"email": "admin@budiluhur.ac.id", "password": "Password123!"},
-            headers={"X-Forwarded-Proto": "https", "Origin": "https://DOMAIN-FRONTEND-VERCEL"},
-        )
-        self.assertEqual(st, 200)
-        https_acc = next(c for c in https_jar if c.name == "kometa_access")
-        self.assertTrue(https_acc.secure)
-        self.assertTrue("HttpOnly" in str(https_acc._rest) or https_acc.has_nonstandard_attr("HttpOnly"))
-        self.assertEqual(https_acc.get_nonstandard_attr("SameSite"), "None")
+            # Verify HTTPS X-Forwarded-Proto issues HttpOnly; SameSite=None; Secure cookies
+            https_cli, https_jar = self._new_client()
+            st, _, _ = self._req(
+                https_cli,
+                "POST",
+                "/api/auth/login/",
+                {"email": "admin@budiluhur.ac.id", "password": "Password123!"},
+                headers={"X-Forwarded-Proto": "https", "Origin": "https://frontend.example.com"},
+            )
+            self.assertEqual(st, 200)
+            https_acc = next(c for c in https_jar if c.name == "kometa_access")
+            self.assertTrue(https_acc.secure)
+            self.assertTrue("HttpOnly" in str(https_acc._rest) or https_acc.has_nonstandard_attr("HttpOnly"))
+            self.assertEqual(https_acc.get_nonstandard_attr("SameSite"), "None")
 
-        # Allowed cross-domain Origin succeeds on cookie-authenticated write
-        st, hdrs, _ = self._req(
-            admin_cli,
-            "PATCH",
-            "/api/auth/me/preferences/",
-            {"theme": "dark"},
-            headers={"Origin": "https://DOMAIN-FRONTEND-VERCEL"},
-        )
-        self.assertEqual(st, 200)
-        self.assertEqual(hdrs.get("Access-Control-Allow-Origin"), "https://DOMAIN-FRONTEND-VERCEL")
+            # Allowed cross-domain Origin succeeds on cookie-authenticated write
+            st, hdrs, _ = self._req(
+                admin_cli,
+                "PATCH",
+                "/api/auth/me/preferences/",
+                {"theme": "dark"},
+                headers={"Origin": "https://frontend.example.com"},
+            )
+            self.assertEqual(st, 200)
+            self.assertEqual(hdrs.get("Access-Control-Allow-Origin"), "https://frontend.example.com")
 
-        # Untrusted cross-site Origin MUST be rejected 403 and NOT reflected in ACAO
-        st, hdrs, _ = self._req(
-            admin_cli,
-            "PATCH",
-            "/api/auth/me/preferences/",
-            {"theme": "light"},
-            headers={"Origin": "https://evil.example.com"},
-        )
-        self.assertEqual(st, 403)
-        self.assertNotIn("Access-Control-Allow-Origin", hdrs)
+            # Untrusted cross-site Origin MUST be rejected 403 and NOT reflected in ACAO
+            st, hdrs, _ = self._req(
+                admin_cli,
+                "PATCH",
+                "/api/auth/me/preferences/",
+                {"theme": "light"},
+                headers={"Origin": "https://evil.example.com"},
+            )
+            self.assertEqual(st, 403)
+            self.assertNotIn("Access-Control-Allow-Origin", hdrs)
 
         # Create Unit, Officials & all 4 KBOM Categories (HIMA, BEM, UKM, Komunitas)
         _, _, unit = self._req(admin_cli, "POST", "/api/units/", {"name": "Direktorat Kemahasiswaan", "code": "DKKA", "kind": "Direktorat"})
@@ -489,6 +490,45 @@ class KometaPreviewTests(unittest.TestCase):
             self.assertEqual(_parse_env_port(3000), 3000)
         with unittest.mock.patch.dict("os.environ", {"PORT": "8080"}, clear=False):
             self.assertEqual(_parse_env_port(3000), 8080)
+
+    def test_bootstrap_secret_guard_and_minimal_health_payload(self) -> None:
+        cli, _ = self._new_client()
+        st, _, health = self._req(cli, "GET", "/api/health/")
+        self.assertEqual(st, 200)
+        self.assertEqual(health, {"status": "ok", "database": True})
+        self.assertNotIn("engine", health)
+
+        with unittest.mock.patch.dict("os.environ", {"ADMIN_BOOTSTRAP_SECRET": "top-secret-bootstrap"}, clear=False):
+            st, _, bs = self._req(cli, "GET", "/api/auth/bootstrap-status/")
+            self.assertEqual(st, 200)
+            self.assertTrue(bs["bootstrapSecretRequired"])
+
+            # Missing or wrong secret MUST be denied 403
+            st, _, _ = self._req(
+                cli,
+                "POST",
+                "/api/auth/bootstrap-admin/",
+                {"email": "admin@budiluhur.ac.id", "full_name": "Admin", "password": "Password123!"},
+            )
+            self.assertEqual(st, 403)
+            st, _, _ = self._req(
+                cli,
+                "POST",
+                "/api/auth/bootstrap-admin/",
+                {"email": "admin@budiluhur.ac.id", "full_name": "Admin", "password": "Password123!"},
+                headers={"X-Bootstrap-Secret": "wrong-secret"},
+            )
+            self.assertEqual(st, 403)
+
+            # Valid secret succeeds once and locks permanently
+            st, _, _ = self._req(
+                cli,
+                "POST",
+                "/api/auth/bootstrap-admin/",
+                {"email": "admin@budiluhur.ac.id", "full_name": "Admin", "password": "Password123!"},
+                headers={"X-Bootstrap-Secret": "top-secret-bootstrap"},
+            )
+            self.assertEqual(st, 201)
 
 
 if __name__ == "__main__":

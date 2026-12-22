@@ -97,7 +97,6 @@ class HealthCheckView(APIView):
             {
                 "status": "ok",
                 "database": db_ok,
-                "engine": connections["default"].vendor,
             }
         )
 

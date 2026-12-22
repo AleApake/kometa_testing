@@ -1,7 +1,18 @@
+<#
+.SYNOPSIS
+  Orkestrator startup LOKAL KOMETA (tanpa mengaktifkan Tailscale Funnel secara otomatis).
+
+.DESCRIPTION
+  Urutan aman:
+    1. Menjalankan pemeriksaan prasyarat (Python, dependensi, .env, MariaDB 3307, status Tailscale).
+    2. Menjalankan backend Django + Waitress di 127.0.0.1:8000 (background).
+    3. Memverifikasi kesehatan lokal http://127.0.0.1:8000/api/health/ (dan publik hanya jika diminta).
+    4. Menampilkan panduan manual untuk mengaktifkan Tailscale Funnel saat pemilik project siap.
+#>
 param(
-    [string]$PublicHealthUrl = "https://jaler.tail5fa615.ts.net/api/health/",
+    [string]$PublicHealthUrl = "",
     [switch]$WithCelery,
-    [switch]$SkipPublicCheck,
+    [switch]$CheckPublic,
     [int]$Retries = 5,
     [int]$RetryDelaySeconds = 3
 )
@@ -24,12 +35,15 @@ if (Test-Path $EnvFile) {
 $DbHost = if ($env:DB_HOST) { $env:DB_HOST } elseif ($cfg["DB_HOST"]) { $cfg["DB_HOST"] } else { "127.0.0.1" }
 $DbPort = if ($env:DB_PORT) { [int]$env:DB_PORT } elseif ($cfg["DB_PORT"]) { [int]$cfg["DB_PORT"] } else { 3307 }
 
-Write-Host "=== KOMETA Full Startup Orchestrator (Urutan Produksi Windows) ==="
-Write-Host "[1/6] Preflight MariaDB 10.11 pada ${DbHost}:${DbPort}..."
-Write-Host "[2/6] Django system check (--database default & migrate --check)..."
-Write-Host "[3/6] Waitress WSGI server di 127.0.0.1:8000..."
-Write-Host "[4/6] Local API health check (http://127.0.0.1:8000/api/health/)..."
+Write-Host "=== KOMETA Local Startup Orchestrator (Funnel TIDAK Diaktifkan Otomatis) ==="
+Write-Host "[1/3] Memeriksa prasyarat lokal & MariaDB ${DbHost}:${DbPort}..."
+& (Join-Path $PSScriptRoot "check-prerequisites.ps1") -DbHost $DbHost -DbPort $DbPort
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Gagal pada tahap 1 (prasyarat / MariaDB ${DbHost}:${DbPort})."
+    exit $LASTEXITCODE
+}
 
+Write-Host "[2/3] Menjalankan backend Django + Waitress di 127.0.0.1:8000..."
 $BackendArgs = @{
     Background        = $true
     MaxRetries        = $Retries
@@ -38,48 +52,36 @@ $BackendArgs = @{
 if ($WithCelery) {
     $BackendArgs["WithCelery"] = $true
 }
-
 & (Join-Path $PSScriptRoot "start-backend.ps1") @BackendArgs
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Gagal pada tahap 1-4 (MariaDB port ${DbPort} / Django check / Waitress 8000 / local health check)."
+    Write-Error "Gagal pada tahap 2 (Django check / Waitress 127.0.0.1:8000)."
     exit $LASTEXITCODE
 }
 
-Write-Host "[5/6] Memastikan Tailscale Funnel aktif menuju http://127.0.0.1:8000..."
-$TailscaleScript = Join-Path $BackendDir "scripts\start_tailscale_funnel.ps1"
-if (-not (Test-Path $TailscaleScript)) {
-    Write-Error "Skrip $TailscaleScript tidak ditemukan."
-    exit 1
-}
-$FunnelArgs = @{
-    TargetPort      = 8000
-    SkipLocalCheck  = $true
-    SkipPublicCheck = $true
-}
-& $TailscaleScript @FunnelArgs
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "Gagal pada tahap 5 (Tailscale Funnel)."
-    exit $LASTEXITCODE
-}
-
-Write-Host "[6/6] Verifikasi akhir kesehatan lokal, MariaDB ${DbHost}:${DbPort}, & Public API ($PublicHealthUrl)..."
+Write-Host "[3/3] Memeriksa kesehatan backend lokal dan MariaDB..."
 $HealthParams = @{
     DbHost              = $DbHost
     DbPort              = $DbPort
-    PublicHealthUrl     = $PublicHealthUrl
     Retries             = $Retries
     RetryDelaySeconds   = $RetryDelaySeconds
     CheckMariaDbVersion = $true
-    CheckTailscale      = $true
 }
-if ($SkipPublicCheck) {
-    $HealthParams["SkipPublicCheck"] = $true
+if ($CheckPublic -or $PublicHealthUrl) {
+    if ($PublicHealthUrl) {
+        $HealthParams["PublicHealthUrl"] = $PublicHealthUrl
+    }
+    $HealthParams["CheckPublic"] = $true
 }
-
 & (Join-Path $PSScriptRoot "health-check.ps1") @HealthParams
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Gagal pada tahap 6 (Health check lokal/publik)."
+    Write-Error "Gagal pada tahap 3 (health check)."
     exit $LASTEXITCODE
 }
 
-Write-Host "[PASS] Seluruh 6 tahapan startup KOMETA berhasil (MariaDB ${DbHost}:${DbPort} -> Django -> Waitress :8000 -> Tailscale Funnel -> Public Health OK)."
+Write-Host ""
+Write-Host "[PASS] Backend KOMETA aktif lokal di http://127.0.0.1:8000 (MariaDB ${DbHost}:${DbPort})." -ForegroundColor Green
+Write-Host "[INFO] Tailscale Funnel TIDAK diaktifkan otomatis."
+Write-Host "       Untuk mengaktifkan secara manual setelah siap, baca docs\tailscale-setup-guide.md atau jalankan:"
+Write-Host "         tailscale funnel --bg 8000"
+Write-Host "       Untuk menghentikan backend yang dikelola skrip ini:"
+Write-Host "         .\deployment\windows\stop-all.ps1"

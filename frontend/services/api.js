@@ -84,12 +84,20 @@ async function safeFetch(url, options) {
 }
 
 async function request(path, options = {}, retryOn401 = true) {
+  const apiBase = getApiBase();
+  if (!apiBase) {
+    throw new ApiError(
+      'Konfigurasi URL API backend belum diatur. Isi <meta name="kometa-api-base"> atau window.KOMETA_CONFIG.apiBase dengan URL HTTPS Tailscale Funnel Anda.',
+      0,
+      null
+    );
+  }
   const headers = { ...(options.headers || {}) };
   if (!(options.body instanceof FormData) && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await safeFetch(`${getApiBase()}${path}`, {
+  const res = await safeFetch(`${apiBase}${path}`, {
     ...options,
     credentials: 'include',
     headers,

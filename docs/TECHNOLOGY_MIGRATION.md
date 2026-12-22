@@ -4,7 +4,7 @@ Dokumen ini merangkum transisi penuh **KOMETA (Korespondensi & Persetujuan KBOM 
 
 - **Backend**: **Python + Django 5.2 + Django REST Framework + Django ORM** (dikonfigurasi untuk **XAMPP MariaDB 10.11 & phpMyAdmin**, dengan runtime fallback Python murni `backend/run_preview.py` untuk kontainer tanpa Django/MariaDB).
 - **Frontend**: **HTML5 + CSS3 + Vanilla JavaScript (ES Modules)** murni tanpa React, TypeScript, JSX/TSX, Vite, atau Node build step.
-- **Deployment**: Frontend statis di **Vercel** (`frontend/vercel.json`) terhubung via HTTPS ke backend Django lokal melalui **Tailscale Funnel** (`https://jaler.tail5fa615.ts.net/`, panduan di `docs/TAILSCALE_DEPLOYMENT.md`).
+- **Deployment**: Frontend statis di **Vercel** (`frontend/vercel.json`) terhubung via HTTPS ke backend Django lokal melalui **Tailscale Funnel** (`https://YOUR-TAILSCALE-HOSTNAME.ts.net/`, panduan di `docs/TAILSCALE_DEPLOYMENT.md`).
 
 ---
 
@@ -59,7 +59,7 @@ Root `/package.json` kini tidak memiliki dependensi React/TypeScript/Vite/Expres
 
 Satu sumber konfigurasi global API ditempatkan pada `frontend/assets/js/core/kometa-config.js` dan `frontend/assets/js/core/config.js`:
 - **Lokal (`localhost`, `127.0.0.1`, `[::1]`)**: otomatis mengarah ke `/api` (same-origin).
-- **Produksi (`DOMAIN-FRONTEND-VERCEL` / Vercel)**: otomatis mengarah ke `https://jaler.tail5fa615.ts.net/api`.
+- **Produksi (`YOUR-VERCEL-PROJECT.vercel.app` / Vercel)**: otomatis mengarah ke `https://YOUR-TAILSCALE-HOSTNAME.ts.net/api`.
 - **Override Opsional**: melalui `window.KOMETA_CONFIG = { apiBase: "..." }` atau `<meta name="kometa-api-base" content="https://..." />` pada HTML.
 
 Skrip operasional server Windows (Waitress + Celery + Tailscale Funnel + Backup/Restore MariaDB `3307`) tersedia di `backend/scripts/` dan `deployment/windows/`.

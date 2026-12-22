@@ -35,7 +35,7 @@ Perbedaan berikut merupakan penyesuaian wajib agar aplikasi sesuai dengan arsite
 2. **Panduan Konfigurasi Awal & Kartu Master Database**:
    - Ketika database masih kosong pada login pertama Admin, dasbor menampilkan **Panduan Konfigurasi Awal Sistem KOMETA (0/7 Selesai)** dan ringkasan entri master (`Total Pengguna`, `Fakultas / Unit · Pejabat`, `Organisasi KBOM`, `Template · Alur Aktif`) yang mengambil hitungan langsung dari database.
 3. **Konfigurasi API Terpusat Tanpa Storage Token**:
-   - Seluruh request autentikasi memakai cookie `HttpOnly` (`credentials: 'include'`) dengan sumber URL global tunggal (`frontend/assets/js/core/kometa-config.js` + `frontend/assets/js/core/config.js`), mengarah otomatis ke `/api` secara lokal dan `https://jaler.tail5fa615.ts.net/api` pada deployment produksi. `localStorage` hanya menyimpan preferensi UI non-sensitif (`kometa_ui_*`).
+   - Seluruh request autentikasi memakai cookie `HttpOnly` (`credentials: 'include'`) dengan sumber URL global tunggal (`frontend/assets/js/core/kometa-config.js` + `frontend/assets/js/core/config.js`), mengarah otomatis ke `/api` secara lokal dan `https://YOUR-TAILSCALE-HOSTNAME.ts.net/api` pada deployment produksi. `localStorage` hanya menyimpan preferensi UI non-sensitif (`kometa_ui_*`).
 4. **Perbaikan Tata Letak Selama Audit**:
    - Baris filter (`Periode`, `Kategori`, `Organisasi`) pada `frontend/assets/js/pages/dashboard.js` dipisahkan menjadi satu baris mandiri di atas segmented tabs analitik agar dropdown `Organisasi` tidak turun terpotong pada lebar `1440px` (memulihkan keselarasan Prototype14).
    - Logo organisasi pada `frontend/assets/js/pages/settings.js` diperbaiki pembacaan propertinya (`userOrg?.logoUrl || userOrg?.logo_url`).

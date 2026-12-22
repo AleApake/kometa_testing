@@ -17,6 +17,7 @@
 #>
 param(
     [int]$TargetPort = 8000,
+    [switch]$ConfirmEnable,
     [switch]$ForceReplaceRoot,
     [switch]$SkipPublicCheck,
     [switch]$SkipLocalCheck,
@@ -115,8 +116,15 @@ if ($alreadyProxyingTarget) {
     }
 }
 
-# 5. Aktifkan Funnel di background menuju http://127.0.0.1:<TargetPort>
+# 5. Aktifkan Funnel di background menuju http://127.0.0.1:<TargetPort> (hanya dengan persetujuan eksplisit)
 if ($needsEnable) {
+    if (-not $ConfirmEnable) {
+        Write-Host "[INFO] Tailscale Funnel belum diaktifkan (mode aman / read-only)." -ForegroundColor Yellow
+        Write-Host "       Untuk mengaktifkan Funnel secara manual menuju 127.0.0.1:${TargetPort}, jalankan ulang dengan:"
+        Write-Host "         .\backend\scripts\start_tailscale_funnel.ps1 -ConfirmEnable"
+        Write-Host "       Atau langsung melalui CLI: tailscale funnel --bg ${TargetPort}"
+        exit 0
+    }
     Write-Host "[INFO] Mengaktifkan Tailscale Funnel (--bg ${TargetPort})..."
     $enableOut = (& $tailscaleExe funnel --bg $TargetPort 2>&1) | Out-String
     $enableExit = $LASTEXITCODE
@@ -172,7 +180,7 @@ if (-not $SkipPublicCheck) {
         try {
             $resp = Invoke-RestMethod -Uri $publicHealthUrl -Method Get -TimeoutSec 10
             if ($resp.status -eq "ok" -and $resp.database -eq $true) {
-                Write-Host "[PASS] Endpoint publik sehat: ${publicHealthUrl} -> status=$($resp.status), engine=$($resp.engine)" -ForegroundColor Green
+                Write-Host "[PASS] Endpoint publik sehat: ${publicHealthUrl} -> status=$($resp.status), database=$($resp.database)" -ForegroundColor Green
                 $ok = $true
                 break
             } else {

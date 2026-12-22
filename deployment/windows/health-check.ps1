@@ -1,6 +1,15 @@
+<#
+.SYNOPSIS
+  Pemeriksaan kesehatan lokal KOMETA (dan endpoint publik hanya jika URL dikonfigurasi).
+
+.DESCRIPTION
+  Memeriksa TCP MariaDB, versi minimum MariaDB 10.11 (opsional), Redis (opsional),
+  endpoint lokal http://127.0.0.1:8000/api/health/, status Tailscale Funnel (opsional),
+  serta endpoint publik HTTPS hanya bila -PublicHealthUrl diberikan atau BACKEND_URL valid.
+#>
 param(
     [string]$LocalHealthUrl = "http://127.0.0.1:8000/api/health/",
-    [string]$PublicHealthUrl = "https://jaler.tail5fa615.ts.net/api/health/",
+    [string]$PublicHealthUrl = "",
     [string]$DbHost = "",
     [int]$DbPort = 0,
     [int]$Retries = 5,
@@ -8,8 +17,7 @@ param(
     [switch]$CheckMariaDbVersion,
     [switch]$CheckRedis,
     [switch]$CheckTailscale,
-    [switch]$CheckCloudflareService,
-    [switch]$SkipPublicCheck
+    [switch]$CheckPublic
 )
 
 $ErrorActionPreference = "Stop"
@@ -55,7 +63,7 @@ function Invoke-HealthWithRetry {
         try {
             $resp = Invoke-RestMethod -Uri $Url -Method Get -TimeoutSec $TimeoutSec
             if ($resp.status -eq "ok" -and $resp.database -eq $true) {
-                Write-Host "[OK] ${Label} (${Url}): status=$($resp.status), engine=$($resp.engine)"
+                Write-Host "[OK] ${Label} (${Url}): status=$($resp.status), database=$($resp.database)"
                 return $true
             }
         } catch {
@@ -72,7 +80,7 @@ function Invoke-HealthWithRetry {
 
 $failures = 0
 
-Write-Host "=== KOMETA Production Health Check ==="
+Write-Host "=== KOMETA Health Check ==="
 if (Test-TcpPort -HostName $DbHost -Port $DbPort) {
     Write-Host "[OK] MariaDB (${DbHost}:${DbPort}) terbuka."
 } else {
@@ -83,7 +91,7 @@ if (Test-TcpPort -HostName $DbHost -Port $DbPort) {
 if ($CheckMariaDbVersion) {
     & $PythonExe (Join-Path $BackendDir "scripts\check_mariadb.py")
     if ($LASTEXITCODE -ne 0) {
-        Write-Warning "[FAIL] Validasi versi MariaDB 10.11 & koneksi kometa_db gagal."
+        Write-Warning "[FAIL] Validasi versi MariaDB 10.11 & koneksi database gagal."
         $failures++
     }
 }
@@ -112,26 +120,26 @@ if ($CheckTailscale) {
         if ($LASTEXITCODE -eq 0 -and ($tsStatus -match "Funnel on") -and ($tsStatus -notmatch "No serve config")) {
             Write-Host "[OK] Tailscale Funnel aktif."
         } else {
-            Write-Warning "[FAIL] Tailscale Funnel belum aktif atau 'No serve config'."
+            Write-Warning "[INFO] Tailscale Funnel belum aktif atau 'No serve config' (aktifkan manual saat siap)."
             $failures++
         }
     }
 }
 
-if ($CheckCloudflareService) {
-    Write-Warning "[DEPRECATED] Flag -CheckCloudflareService dipertahankan sebagai arsip lama; gunakan -CheckTailscale."
-    $svc = Get-Service -Name "cloudflared" -ErrorAction SilentlyContinue
-    if ($svc -and $svc.Status -eq "Running") {
-        Write-Host "[OK] Windows Service 'cloudflared' aktif (StartType: $($svc.StartType))."
-    } else {
-        Write-Warning "[FAIL] Windows Service 'cloudflared' tidak aktif atau belum terpasang."
-        $failures++
+if ($CheckPublic -or $PublicHealthUrl) {
+    $targetPublic = $PublicHealthUrl
+    if (-not $targetPublic -and $cfg["BACKEND_URL"]) {
+        $be = $cfg["BACKEND_URL"].TrimEnd("/")
+        if ($be -and ($be -notmatch 'YOUR-TAILSCALE-HOSTNAME')) {
+            $targetPublic = "${be}/api/health/"
+        }
     }
-}
-
-if (-not $SkipPublicCheck) {
-    if (-not (Invoke-HealthWithRetry -Url $PublicHealthUrl -Label "Tailscale Funnel HTTPS" -TimeoutSec 8)) {
-        $failures++
+    if ($targetPublic) {
+        if (-not (Invoke-HealthWithRetry -Url $targetPublic -Label "Tailscale Funnel HTTPS" -TimeoutSec 8)) {
+            $failures++
+        }
+    } else {
+        Write-Host "[INFO] Pemeriksaan endpoint publik dilewati (BACKEND_URL / -PublicHealthUrl belum dikonfigurasi)."
     }
 }
 
@@ -140,4 +148,4 @@ if ($failures -gt 0) {
     exit 1
 }
 
-Write-Host "[PASS] Seluruh pemeriksaan kesehatan KOMETA lolos."
+Write-Host "[PASS] Pemeriksaan kesehatan KOMETA lolos."

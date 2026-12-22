@@ -1,3 +1,4 @@
+import hmac
 from datetime import datetime, timezone as dt_timezone
 
 from django.conf import settings
@@ -106,6 +107,7 @@ class BootstrapStatusView(APIView):
                 "adminCount": admin_count,
                 "userCount": user_count,
                 "authenticated": is_auth,
+                "bootstrapSecretRequired": bool(getattr(settings, "ADMIN_BOOTSTRAP_SECRET", "")) or not getattr(settings, "DEBUG", False),
             }
         )
 
@@ -127,6 +129,27 @@ class BootstrapAdminView(APIView):
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
+
+        configured_secret = (getattr(settings, "ADMIN_BOOTSTRAP_SECRET", "") or "").strip()
+        if not settings.DEBUG and not configured_secret:
+            return Response(
+                {
+                    "detail": "Bootstrap Administrator melalui HTTP dinonaktifkan pada mode produksi karena ADMIN_BOOTSTRAP_SECRET belum diatur. "
+                    "Atur ADMIN_BOOTSTRAP_SECRET di backend/.env atau gunakan perintah python manage.py createsuperuser."
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if configured_secret:
+            provided_secret = (
+                request.META.get("HTTP_X_BOOTSTRAP_SECRET")
+                or str(request.data.get("bootstrap_secret") or "")
+            ).strip()
+            if not provided_secret or not hmac.compare_digest(provided_secret, configured_secret):
+                record_audit(None, None, "BOOTSTRAP_ADMIN", "User", "bootstrap", {"reason": "invalid_bootstrap_secret"}, request, status="FAILED")
+                return Response(
+                    {"detail": "Kode bootstrap Administrator tidak valid atau tidak disertakan."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
         email = (request.data.get("email") or "").strip().lower()
         full_name = (request.data.get("full_name") or "").strip()

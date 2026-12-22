@@ -11,24 +11,24 @@ Dokumen ini merangkum penyebab dan solusi untuk seluruh potensi error pada arsit
   3. Konfigurasi di `frontend/assets/js/core/kometa-config.js` atau override `<meta name="kometa-api-base">` tidak sesuai URL Funnel aktif.
 - **Solusi**:
   1. Pastikan Waitress berjalan pada `127.0.0.1:8000` dan Tailscale Funnel aktif (`.\backend\scripts\start_tailscale_funnel.ps1` atau lihat `docs/TAILSCALE_TROUBLESHOOTING.md`).
-  2. Jalankan `.\deployment\windows\health-check.ps1 -CheckTailscale -CheckMariaDbVersion` atau uji langsung `https://jaler.tail5fa615.ts.net/api/health/` dari browser HP.
-  3. Pastikan `frontend/assets/js/core/kometa-config.js` menunjuk ke `https://jaler.tail5fa615.ts.net/api` lalu redeploy ke Vercel.
+  2. Jalankan `.\deployment\windows\health-check.ps1 -CheckTailscale -CheckMariaDbVersion` atau uji langsung `https://YOUR-TAILSCALE-HOSTNAME.ts.net/api/health/` dari browser HP.
+  3. Pastikan `frontend/assets/js/core/kometa-config.js` menunjuk ke `https://YOUR-TAILSCALE-HOSTNAME.ts.net/api` lalu redeploy ke Vercel.
 
 ## 2. `CORS policy blocked` (`No 'Access-Control-Allow-Origin' header`)
-- **Penyebab**: `FRONTEND_URL` atau `CORS_ALLOWED_ORIGINS` di `backend/.env` tidak cocok persis dengan origin frontend (`https://DOMAIN-FRONTEND-VERCEL`), atau `CORS_ALLOW_CREDENTIALS` tidak `True`, atau `SECURE_SSL_REDIRECT=True` membelokkan preflight `OPTIONS`.
+- **Penyebab**: `FRONTEND_URL` atau `CORS_ALLOWED_ORIGINS` di `backend/.env` tidak cocok persis dengan origin frontend (`https://YOUR-VERCEL-PROJECT.vercel.app`), atau `CORS_ALLOW_CREDENTIALS` tidak `True`, atau `SECURE_SSL_REDIRECT=True` membelokkan preflight `OPTIONS`.
 - **Solusi**:
-  - Set `FRONTEND_URL=https://DOMAIN-FRONTEND-VERCEL`, `CORS_ALLOWED_ORIGINS=https://DOMAIN-FRONTEND-VERCEL` (tanpa trailing `/`), dan pastikan `CORS_ALLOW_CREDENTIALS = True`.
+  - Set `FRONTEND_URL=https://YOUR-VERCEL-PROJECT.vercel.app`, `CORS_ALLOWED_ORIGINS=https://YOUR-VERCEL-PROJECT.vercel.app` (tanpa trailing `/`), dan pastikan `CORS_ALLOW_CREDENTIALS = True`.
   - Pastikan `SECURE_SSL_REDIRECT=False` saat memakai Tailscale Funnel (default di `production.py`).
 
-## 3. Cookie `HttpOnly` JWT Tidak Tersimpan Lintas-Domain (`DOMAIN-FRONTEND-VERCEL` <-> `jaler.tail5fa615.ts.net`)
+## 3. Cookie `HttpOnly` JWT Tidak Tersimpan Lintas-Domain (`YOUR-VERCEL-PROJECT.vercel.app` <-> `YOUR-TAILSCALE-HOSTNAME.ts.net`)
 - **Penyebab**: Frontend dan backend Funnel berbeda domain, tetapi cookie dikirim tanpa `SameSite=None; Secure`, atau `BACKEND_URL` di `backend/.env` masih `http://`.
 - **Solusi**:
-  - Set `BACKEND_URL=https://jaler.tail5fa615.ts.net` di `backend/.env` agar cookie `HttpOnly; Secure; SameSite=None` aktif otomatis.
+  - Set `BACKEND_URL=https://YOUR-TAILSCALE-HOSTNAME.ts.net` di `backend/.env` agar cookie `HttpOnly; Secure; SameSite=None` aktif otomatis.
   - Pastikan seluruh `fetch` di `frontend/services/api.js` menggunakan `credentials: 'include'`.
 
 ## 4. `403 Origin tidak diizinkan` atau `DisallowedHost` (`400 Bad Request`)
 - **Penyebab**: Domain Tailscale Funnel atau origin Vercel belum masuk ke `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, atau `CSRF_TRUSTED_ORIGINS`.
-- **Solusi**: Isi `FRONTEND_URL=https://DOMAIN-FRONTEND-VERCEL` dan `BACKEND_URL=https://jaler.tail5fa615.ts.net` di `backend/.env` lalu restart Waitress.
+- **Solusi**: Isi `FRONTEND_URL=https://YOUR-VERCEL-PROJECT.vercel.app` dan `BACKEND_URL=https://YOUR-TAILSCALE-HOSTNAME.ts.net` di `backend/.env` lalu restart Waitress.
 
 ## 5. `ERR_CONNECTION_REFUSED` / Database Connection Error (`2002` / `2003` / `1045`)
 - **Penyebab**: Service MariaDB di XAMPP belum dinyalakan, `DB_PORT` berbeda (misal `3307`), atau user `kometa_django@127.0.0.1` belum dibuat.

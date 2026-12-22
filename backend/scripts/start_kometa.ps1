@@ -99,7 +99,7 @@ if ($missingVars.Count -gt 0) {
     Write-Host "[WARN] Variabel wajib di backend\.env belum diganti dari nilai contoh: $($missingVars -join ', ')" -ForegroundColor Yellow
 }
 if (-not $BackendUrl) {
-    Write-Host "[ERROR] BACKEND_URL belum diisi di backend\.env (contoh: BACKEND_URL=https://jaler.tail5fa615.ts.net)." -ForegroundColor Red
+    Write-Host "[ERROR] BACKEND_URL belum diisi di backend\.env (contoh: BACKEND_URL=https://<hostname-funnel-anda>.ts.net)." -ForegroundColor Red
     exit 1
 }
 Write-Host "[OK] Konfigurasi .env terbaca (DB=${DbHost}:${DbPort}/${DbName}, USER=${DbUser}, BACKEND_URL=${BackendUrl})."
@@ -235,7 +235,7 @@ try {
                 try {
                     $resp = Invoke-RestMethod -Uri $localHealthUrl -Method Get -TimeoutSec 5
                     if ($resp.status -eq "ok" -and $resp.database -eq $true) {
-                        Write-Host "[OK] Waitress aktif (PID $($proc.Id)) · ${localHealthUrl} -> status=$($resp.status), engine=$($resp.engine)" -ForegroundColor Green
+                        Write-Host "[OK] Waitress aktif (PID $($proc.Id)) · ${localHealthUrl} -> status=$($resp.status), database=$($resp.database)" -ForegroundColor Green
                         $healthy = $true
                         break
                     }

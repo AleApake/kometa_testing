@@ -24,7 +24,7 @@ function resetGlobals(hostname, metaContent = '') {
   };
 }
 
-test('kometa-config.js resolves /api locally and https://jaler.tail5fa615.ts.net/api in production', () => {
+test('kometa-config.js resolves /api locally, empty string in unconfigured production, and normalizes explicit override', () => {
   const scriptSrc = fs.readFileSync(path.join(ROOT, 'frontend/assets/js/core/kometa-config.js'), 'utf8');
 
   const localSandbox = {
@@ -35,16 +35,16 @@ test('kometa-config.js resolves /api locally and https://jaler.tail5fa615.ts.net
   vm.runInNewContext(scriptSrc, localSandbox);
   assert.equal(localSandbox.KOMETA_CONFIG.apiBase, '/api');
 
-  const prodSandbox = {
-    location: { hostname: 'DOMAIN-FRONTEND-VERCEL' },
+  const prodUnconfiguredSandbox = {
+    location: { hostname: 'example-frontend.vercel.app' },
     document: { querySelector: () => ({ getAttribute: () => '' }) },
   };
-  prodSandbox.window = prodSandbox;
-  vm.runInNewContext(scriptSrc, prodSandbox);
-  assert.equal(prodSandbox.KOMETA_CONFIG.apiBase, 'https://jaler.tail5fa615.ts.net/api');
+  prodUnconfiguredSandbox.window = prodUnconfiguredSandbox;
+  vm.runInNewContext(scriptSrc, prodUnconfiguredSandbox);
+  assert.equal(prodUnconfiguredSandbox.KOMETA_CONFIG.apiBase, '');
 
   const overrideSandbox = {
-    location: { hostname: 'preview.vercel.app' },
+    location: { hostname: 'example-frontend.vercel.app' },
     document: { querySelector: () => ({ getAttribute: () => 'https://tunnel-temp.example.com/api/' }) },
   };
   overrideSandbox.window = overrideSandbox;
@@ -52,48 +52,58 @@ test('kometa-config.js resolves /api locally and https://jaler.tail5fa615.ts.net
   assert.equal(overrideSandbox.KOMETA_CONFIG.apiBase, 'https://tunnel-temp.example.com/api');
 });
 
-test('config.js matches local, production, and override API base rules without double /api/api/', async () => {
+test('config.js matches local, unconfigured production, and override API base rules without double /api/api/', async () => {
   const configMod = await import(`../frontend/assets/js/core/config.js?t=${Date.now()}`);
 
   resetGlobals('127.0.0.1', '');
   assert.equal(configMod.getApiBase(), '/api');
+  assert.equal(configMod.isApiConfigured(), true);
   assert.equal(configMod.getBackendOrigin(), '');
 
-  resetGlobals('DOMAIN-FRONTEND-VERCEL', '');
-  assert.equal(configMod.getApiBase(), 'https://jaler.tail5fa615.ts.net/api');
-  assert.equal(configMod.getBackendOrigin(), 'https://jaler.tail5fa615.ts.net');
+  resetGlobals('example-frontend.vercel.app', '');
+  assert.equal(configMod.getApiBase(), '');
+  assert.equal(configMod.isApiConfigured(), false);
+  assert.equal(configMod.getBackendOrigin(), '');
+
+  resetGlobals('example-frontend.vercel.app', '/api');
+  assert.equal(configMod.getApiBase(), '');
+
+  resetGlobals('example-frontend.vercel.app', 'https://custom-api.example.org/');
+  assert.equal(configMod.getApiBase(), 'https://custom-api.example.org/api');
+  assert.equal(configMod.getBackendOrigin(), 'https://custom-api.example.org');
   assert.equal(
     configMod.resolveMediaSrc('/media/org_logos/himti.png'),
-    'https://jaler.tail5fa615.ts.net/media/org_logos/himti.png'
+    'https://custom-api.example.org/media/org_logos/himti.png'
   );
 
-  resetGlobals('DOMAIN-FRONTEND-VERCEL', '/api');
-  assert.equal(configMod.getApiBase(), 'https://jaler.tail5fa615.ts.net/api');
-
-  resetGlobals('DOMAIN-FRONTEND-VERCEL', 'https://custom-api.example.org/');
+  resetGlobals('example-frontend.vercel.app', 'https://custom-api.example.org/api/');
   assert.equal(configMod.getApiBase(), 'https://custom-api.example.org/api');
-
-  resetGlobals('DOMAIN-FRONTEND-VERCEL', 'https://jaler.tail5fa615.ts.net/api/');
-  assert.equal(configMod.getApiBase(), 'https://jaler.tail5fa615.ts.net/api');
   assert.ok(!configMod.getApiBase().includes('/api/api'));
 });
 
-test('api.js handles 401 refresh, 403 forbidden without logout, 502/503 HTML proxy suppression, and network failure', async () => {
-  resetGlobals('DOMAIN-FRONTEND-VERCEL', '');
+test('api.js fails explicitly when production API base is unset, and handles 401/403/502/503/network cleanly when configured', async () => {
+  resetGlobals('example-frontend.vercel.app', '');
+  const apiModUnconfigured = await import(`../frontend/services/api.js?t=${Date.now()}_unconf`);
+  await assert.rejects(
+    () => apiModUnconfigured.api.health(),
+    (err) => err.status === 0 && err.message.includes('Konfigurasi URL API backend belum diatur')
+  );
+
+  resetGlobals('example-frontend.vercel.app', 'https://backend.example.com/api');
   let calls = [];
   let redirectedTo = '';
   globalThis.window.location = {
-    hostname: 'DOMAIN-FRONTEND-VERCEL',
+    hostname: 'example-frontend.vercel.app',
     pathname: '/dashboard.html',
     get href() {
-      return 'https://DOMAIN-FRONTEND-VERCEL/dashboard.html';
+      return 'https://example-frontend.vercel.app/dashboard.html';
     },
     set href(val) {
       redirectedTo = val;
     },
   };
 
-  const apiMod = await import(`../frontend/services/api.js?t=${Date.now()}`);
+  const apiMod = await import(`../frontend/services/api.js?t=${Date.now()}_conf`);
 
   // 403 permission denial stays on page with clean message
   globalThis.fetch = async (url) => {
@@ -108,7 +118,7 @@ test('api.js handles 401 refresh, 403 forbidden without logout, 502/503 HTML pro
     (err) => err.status === 403 && err.message.includes('Hanya pejabat tahap aktif.')
   );
   assert.equal(redirectedTo, '');
-  assert.equal(calls[0], 'https://jaler.tail5fa615.ts.net/api/letters/srt-1/decide/');
+  assert.equal(calls[0], 'https://backend.example.com/api/letters/srt-1/decide/');
 
   // 502 HTML proxy page does not dump raw HTML into UI message
   globalThis.fetch = async () =>
