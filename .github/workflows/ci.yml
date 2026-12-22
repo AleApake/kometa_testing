@@ -89,8 +89,6 @@ jobs:
         ports:
           - 3307:3306
         options: >-
-          --character-set-server=utf8mb4
-          --collation-server=utf8mb4_unicode_ci
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s
           --health-timeout=5s
@@ -118,6 +116,7 @@ jobs:
           DJANGO_SECRET_KEY: ci-mariadb-production-secret-key-at-least-50-characters-long
           JWT_SECRET: ci-mariadb-production-jwt-secret-key-at-least-64-characters-long-999
           QR_HMAC_SECRET: ci-mariadb-production-qr-hmac-secret-32chars
+          ADMIN_BOOTSTRAP_SECRET: ci-mariadb-production-bootstrap-secret-at-least-32-characters
           DB_NAME: kometa_db
           DB_USER: kometa_django
           DB_PASSWORD: ci_kometa_password
