@@ -4,6 +4,7 @@ from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 
+from corsheaders.defaults import default_headers
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -192,6 +193,7 @@ SPECTACULAR_SETTINGS = {
 
 # Strict CORS & CSRF — never use wildcard '*'
 CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOW_HEADERS = (*default_headers, "x-kometa-bootstrap-secret")
 CORS_ALLOWED_ORIGINS = _env_list("CORS_ALLOWED_ORIGINS", "")
 _fe_origin = _origin(FRONTEND_URL)
 if _fe_origin and _fe_origin not in CORS_ALLOWED_ORIGINS:
