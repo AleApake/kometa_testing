@@ -65,6 +65,7 @@ jobs:
         env:
           DJANGO_SETTINGS_MODULE: config.settings.development
           DJANGO_TEST_SQLITE: "1"
+          DJANGO_KEEP_TEST_DB: "1"
           DJANGO_SECRET_KEY: ci-isolated-sqlite-secret-key-at-least-50-characters-long
           JWT_SECRET: ci-isolated-sqlite-jwt-secret-key-at-least-64-characters-long-123456
           QR_HMAC_SECRET: ci-isolated-sqlite-qr-hmac-secret-32chars
@@ -75,6 +76,11 @@ jobs:
           python manage.py migrate --check
           python manage.py test tests.test_kometa_e2e tests.test_check_mariadb --verbosity=2
 
+      - name: Remove temporary SQLite databases
+        if: always()
+        working-directory: backend
+        run: rm -f test_kometa.sqlite3 test_test_kometa.sqlite3
+
   django-mariadb-1011-tests:
     name: Django Migration Check & Tests on MariaDB 10.11 (Target Production Engine)
     runs-on: ubuntu-latest
@@ -83,6 +89,7 @@ jobs:
         image: mariadb:10.11
         env:
           MARIADB_ROOT_PASSWORD: ci_root_password
+          MARIADB_ROOT_HOST: "%"
           MARIADB_DATABASE: kometa_db
           MARIADB_USER: kometa_django
           MARIADB_PASSWORD: ci_kometa_password
@@ -108,6 +115,10 @@ jobs:
           sudo apt-get update && sudo apt-get install -y default-libmysqlclient-dev pkg-config build-essential
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+
+      - name: Grant isolated CI user permission to create Django test database
+        run: |
+          mysql --protocol=tcp -h 127.0.0.1 -P 3307 -u root -pci_root_password -e "GRANT ALL PRIVILEGES ON *.* TO 'kometa_django'@'%'; FLUSH PRIVILEGES;"
 
       - name: Validate MariaDB 10.11 (port 3307), run migrations & execute full Django test suite
         working-directory: backend
