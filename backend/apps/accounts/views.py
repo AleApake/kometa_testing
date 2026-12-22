@@ -1,3 +1,4 @@
+import hmac
 from datetime import datetime, timezone as dt_timezone
 
 from django.conf import settings
@@ -138,6 +139,19 @@ class BootstrapAdminView(APIView):
                     "detail": "Administrator awal sudah dikonfigurasi. "
                     "Silakan masuk menggunakan akun Admin yang ada atau buat Admin tambahan melalui panel Administrator."
                 },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        configured_secret = getattr(settings, "ADMIN_BOOTSTRAP_SECRET", "")
+        supplied_secret = request.headers.get("X-KOMETA-Bootstrap-Secret", "")
+        if not configured_secret:
+            return Response(
+                {"detail": "Bootstrap Secret belum dikonfigurasi pada backend."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        if not supplied_secret or not hmac.compare_digest(supplied_secret, configured_secret):
+            return Response(
+                {"detail": "Bootstrap Secret tidak valid."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 

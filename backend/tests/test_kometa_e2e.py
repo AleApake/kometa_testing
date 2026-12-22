@@ -21,6 +21,7 @@ from apps.workflows.services import allocate_letter_number
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     CELERY_TASK_ALWAYS_EAGER=True,
     PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+    ADMIN_BOOTSTRAP_SECRET="kometa-test-bootstrap-secret",
 )
 class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
     """
@@ -38,6 +39,7 @@ class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
         r_boot = anon.post(
             "/api/auth/bootstrap-admin/",
             {"full_name": "Administrator Utama KOMETA", "email": email, "password": pw},
+            HTTP_X_KOMETA_BOOTSTRAP_SECRET="kometa-test-bootstrap-secret",
             format="json",
         )
         self.assertEqual(r_boot.status_code, 201, r_boot.content)
@@ -52,6 +54,7 @@ class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
         r_second = APIClient().post(
             "/api/auth/bootstrap-admin/",
             {"full_name": "Attacker Admin", "email": "evil@budiluhur.ac.id", "password": "Password99!"},
+            HTTP_X_KOMETA_BOOTSTRAP_SECRET="kometa-test-bootstrap-secret",
             format="json",
         )
         self.assertEqual(r_second.status_code, 403)
@@ -66,6 +69,35 @@ class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
         self.assertIn("kometa_access", c.cookies)
         self.assertIn("kometa_refresh", c.cookies)
         return c
+
+    def test_bootstrap_rejects_missing_or_invalid_secret(self):
+        payload = {
+            "full_name": "Administrator Uji",
+            "email": "bootstrap-secret@budiluhur.ac.id",
+            "password": "AdminBaru!2026",
+        }
+        client = APIClient()
+        missing = client.post("/api/auth/bootstrap-admin/", payload, format="json")
+        self.assertEqual(missing.status_code, 403)
+        self.assertEqual(User.objects.count(), 0)
+
+        invalid = client.post(
+            "/api/auth/bootstrap-admin/",
+            payload,
+            format="json",
+            HTTP_X_KOMETA_BOOTSTRAP_SECRET="wrong-secret",
+        )
+        self.assertEqual(invalid.status_code, 403)
+        self.assertEqual(User.objects.count(), 0)
+
+        valid = client.post(
+            "/api/auth/bootstrap-admin/",
+            payload,
+            format="json",
+            HTTP_X_KOMETA_BOOTSTRAP_SECRET="kometa-test-bootstrap-secret",
+        )
+        self.assertEqual(valid.status_code, 201)
+        self.assertEqual(User.objects.filter(role__code=Role.ADMIN).count(), 1)
 
     def test_01_zero_seed_clean_state_and_bootstrap_lock(self):
         # Verify reference lookups exist (Role & OrganizationCategory), ZERO operational records
@@ -603,6 +635,7 @@ class KometaCleanInitializationAndPersistenceTests(TransactionTestCase):
         r_boot = c.post(
             "/api/auth/bootstrap-admin/",
             {"full_name": "Admin Cookie", "email": "cookie@budiluhur.ac.id", "password": "CookiePass!2026"},
+            HTTP_X_KOMETA_BOOTSTRAP_SECRET="kometa-test-bootstrap-secret",
             format="json",
         )
         self.assertEqual(r_boot.status_code, 201)

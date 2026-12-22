@@ -154,8 +154,12 @@ async function fetchBlob(path, fallbackFilename) {
 export const api = {
   health: () => request('/health/'),
   bootstrapStatus: () => request('/auth/bootstrap-status/'),
-  bootstrapAdmin: (payload) =>
-    request('/auth/bootstrap-admin/', { method: 'POST', body: JSON.stringify(payload) }),
+  bootstrapAdmin: (payload, bootstrapSecret) =>
+    request('/auth/bootstrap-admin/', {
+      method: 'POST',
+      headers: { 'X-KOMETA-Bootstrap-Secret': bootstrapSecret },
+      body: JSON.stringify(payload),
+    }),
   login: (email, password) =>
     request('/auth/login/', { method: 'POST', body: JSON.stringify({ email, password }) }),
   logout: () => request('/auth/logout/', { method: 'POST', body: JSON.stringify({}) }),

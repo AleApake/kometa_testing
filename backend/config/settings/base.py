@@ -25,6 +25,7 @@ def _origin(url: str) -> str:
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or secrets.token_urlsafe(50)
 JWT_SECRET = os.environ.get("JWT_SECRET") or SECRET_KEY
 QR_HMAC_SECRET = os.environ.get("QR_HMAC_SECRET") or secrets.token_urlsafe(32)
+ADMIN_BOOTSTRAP_SECRET = os.environ.get("ADMIN_BOOTSTRAP_SECRET", "").strip()
 
 DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 

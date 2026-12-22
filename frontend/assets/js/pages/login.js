@@ -49,6 +49,7 @@ async function main() {
     password: '',
     adminName: '',
     adminEmail: '',
+    adminBootstrapSecret: '',
     adminPassword: '',
     adminPasswordConfirm: '',
   };
@@ -110,6 +111,10 @@ async function main() {
                       <label for="setup-email">Email Universitas <span class="req">*</span></label>
                       <input id="setup-email" type="email" class="input ${errorMsg ? 'invalid' : ''}" placeholder="admin@budiluhur.ac.id" value="${escapeHtml(state.adminEmail)}" />
                     </div>
+                    <div class="field">
+                      <label for="setup-bootstrap-secret">Bootstrap Secret <span class="req">*</span></label>
+                      <input id="setup-bootstrap-secret" type="password" autocomplete="off" spellcheck="false" class="input" placeholder="Masukkan secret dari konfigurasi backend" value="${escapeHtml(state.adminBootstrapSecret)}" />
+                    </div>
                     <div class="f-row c2">
                       <div class="field">
                         <label for="setup-pass">Kata Sandi (Min. 8 karakter) <span class="req">*</span></label>
@@ -166,10 +171,12 @@ async function main() {
     if (needsSetup) {
       const nEl = document.getElementById('setup-name');
       const eEl = document.getElementById('setup-email');
+      const bootstrapSecretEl = document.getElementById('setup-bootstrap-secret');
       const pEl = document.getElementById('setup-pass');
       const p2El = document.getElementById('setup-pass2');
       nEl?.addEventListener('input', (ev) => { state.adminName = ev.target.value; });
       eEl?.addEventListener('input', (ev) => { state.adminEmail = ev.target.value; });
+      bootstrapSecretEl?.addEventListener('input', (ev) => { state.adminBootstrapSecret = ev.target.value; });
       pEl?.addEventListener('input', (ev) => { state.adminPassword = ev.target.value; });
       p2El?.addEventListener('input', (ev) => { state.adminPasswordConfirm = ev.target.value; });
 
@@ -183,6 +190,11 @@ async function main() {
         }
         if (!state.adminEmail.trim() || !state.adminEmail.includes('@')) {
           errorMsg = 'Masukkan alamat email universitas yang valid.';
+          render();
+          return;
+        }
+        if (!state.adminBootstrapSecret.trim()) {
+          errorMsg = 'Bootstrap Secret wajib diisi.';
           render();
           return;
         }
@@ -203,7 +215,7 @@ async function main() {
             full_name: state.adminName.trim(),
             email: state.adminEmail.trim().toLowerCase(),
             password: state.adminPassword,
-          });
+          }, state.adminBootstrapSecret);
           toast('Administrator pertama berhasil dibuat', 'ok', 'Silakan mulai konfigurasi sistem dari nol.');
           window.location.href = '/dashboard.html';
         } catch (err) {

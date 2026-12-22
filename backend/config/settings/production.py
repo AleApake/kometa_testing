@@ -10,6 +10,8 @@ if not os.environ.get("JWT_SECRET"):
     raise ImproperlyConfigured("JWT_SECRET must be set in production.")
 if not os.environ.get("QR_HMAC_SECRET"):
     raise ImproperlyConfigured("QR_HMAC_SECRET must be set in production.")
+if not ADMIN_BOOTSTRAP_SECRET:
+    raise ImproperlyConfigured("ADMIN_BOOTSTRAP_SECRET must be set in production.")
 
 if os.environ.get("DJANGO_TEST_SQLITE") == "1" or "sqlite" in DATABASES["default"]["ENGINE"]:
     raise ImproperlyConfigured("SQLite cannot be used with config.settings.production. Configure local MariaDB.")
