@@ -1,5 +1,5 @@
 param(
-    [string]$PublicHealthUrl = "https://jaler.tail5fa615.ts.net/api/health/",
+    [string]$PublicHealthUrl = "",
     [switch]$WithCelery,
     [switch]$SkipPublicCheck,
     [int]$Retries = 5,
@@ -23,6 +23,14 @@ if (Test-Path $EnvFile) {
 
 $DbHost = if ($env:DB_HOST) { $env:DB_HOST } elseif ($cfg["DB_HOST"]) { $cfg["DB_HOST"] } else { "127.0.0.1" }
 $DbPort = if ($env:DB_PORT) { [int]$env:DB_PORT } elseif ($cfg["DB_PORT"]) { [int]$cfg["DB_PORT"] } else { 3307 }
+$BackendUrl = if ($env:BACKEND_URL) { $env:BACKEND_URL.Trim() } elseif ($cfg["BACKEND_URL"]) { $cfg["BACKEND_URL"].Trim() } else { "" }
+if (-not $PublicHealthUrl -and $BackendUrl) {
+    $PublicHealthUrl = "$($BackendUrl.TrimEnd('/'))/api/health/"
+}
+if (-not $SkipPublicCheck -and -not $PublicHealthUrl) {
+    Write-Error "BACKEND_URL belum diatur di backend/.env. Isi BACKEND_URL atau berikan -PublicHealthUrl; gunakan -SkipPublicCheck hanya untuk pemeriksaan lokal."
+    exit 1
+}
 
 Write-Host "=== KOMETA Full Startup Orchestrator (Urutan Produksi Windows) ==="
 Write-Host "[1/6] Preflight MariaDB 10.11 pada ${DbHost}:${DbPort}..."

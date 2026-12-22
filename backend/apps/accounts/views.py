@@ -119,15 +119,6 @@ class BootstrapAdminView(APIView):
 
     @transaction.atomic
     def post(self, request):
-        if User.objects.select_for_update().filter(role__code=Role.ADMIN).exists():
-            return Response(
-                {
-                    "detail": "Administrator awal sudah dikonfigurasi. "
-                    "Silakan masuk menggunakan akun Admin yang ada atau buat Admin tambahan melalui panel Administrator."
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
         email = (request.data.get("email") or "").strip().lower()
         full_name = (request.data.get("full_name") or "").strip()
         password = request.data.get("password") or ""
@@ -138,10 +129,20 @@ class BootstrapAdminView(APIView):
             return Response({"detail": "Nama lengkap Administrator wajib diisi."}, status=status.HTTP_400_BAD_REQUEST)
         if len(password) < 8:
             return Response({"detail": "Kata sandi Administrator minimal 8 karakter."}, status=status.HTTP_400_BAD_REQUEST)
-        if User.objects.filter(email__iexact=email).exists():
-            return Response({"detail": "Email sudah terdaftar."}, status=status.HTTP_400_BAD_REQUEST)
 
         admin_role, _ = Role.objects.get_or_create(code=Role.ADMIN, defaults={"name": "Administrator"})
+        admin_role = Role.objects.select_for_update().get(pk=admin_role.pk)
+        if User.objects.filter(role=admin_role).exists():
+            return Response(
+                {
+                    "detail": "Administrator awal sudah dikonfigurasi. "
+                    "Silakan masuk menggunakan akun Admin yang ada atau buat Admin tambahan melalui panel Administrator."
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if User.objects.filter(email__iexact=email).exists():
+            return Response({"detail": "Email sudah terdaftar."}, status=status.HTTP_400_BAD_REQUEST)
         admin_user = User.objects.create_superuser(
             email=email,
             password=password,
